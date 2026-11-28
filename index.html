@@ -8415,6 +8415,64 @@
     }
     .end-floors b { color: #e4b15a; }
     .ending-note { margin: 8px 0 14px; color: #d9c7a4; font-size: 14px; line-height: 1.45; }
+    .battle-screen.defeat-board .handbar.defeat-hand {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-end;
+      overflow: hidden;
+      padding: 8px 10px 6px;
+      gap: 8px;
+    }
+    .battle-screen.defeat-board .defeat-sheet {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      text-align: left;
+      padding: 12px 14px 8px;
+      border-radius: 16px;
+      background: rgba(12, 8, 6, 0.84);
+      border: 1px solid rgba(240, 195, 106, 0.45);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    .battle-screen.defeat-board .defeat-sheet .end-chips {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .battle-screen.defeat-board .defeat-hand .title-run-actions {
+      flex: none;
+      width: 100%;
+      margin: 0;
+    }
+    .battle-screen.defeat-board .road-here-mark,
+    .battle-screen.defeat-board .road-node.now::before { display: none; }
+    .battle-screen.defeat-board .road-map .road-floor { font-size: clamp(9px, 34%, 18px); }
+    .battle-screen.defeat-board .road-map .road-name { font-size: clamp(8px, 28%, 14px); }
+    .battle-log.defeat-log .ending-lead,
+    .battle-log.defeat-log .end-block h3,
+    .battle-log.defeat-log .end-block p,
+    .battle-log.defeat-log .end-floors,
+    .battle-log.defeat-log .end-floors li,
+    .battle-log.defeat-log .end-floors b,
+    .battle-log.defeat-log .end-gear span,
+    .battle-log.defeat-log .end-gear b,
+    .battle-log.defeat-log .end-chip span,
+    .battle-log.defeat-log .end-chip b { color: #2e1c08; }
+    .battle-log.defeat-log .ending-lead,
+    .battle-log.defeat-log .end-block p,
+    .battle-log.defeat-log .end-floors li { font-size: 22px; font-weight: 800; }
+    .battle-log.defeat-log .end-block h3,
+    .battle-log.defeat-log .end-floors b,
+    .battle-log.defeat-log .end-gear span,
+    .battle-log.defeat-log .end-chip span { color: #8a4e12; }
+    html.phone .battle-screen.defeat-board {
+      grid-template-columns: 22% minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) minmax(168px, 42dvh);
+      grid-template-areas:
+        "road hud"
+        "road arena"
+        "road hand";
+    }
+    html.phone .battle-screen.defeat-board .road-map { display: flex; }
+    html.phone .battle-screen.defeat-board .side-rail { display: none; }
     .records-screen { width: min(760px, calc(100vw - 32px)); text-align: left; }
     .records-screen h1 { text-align: center; }
     .records-list { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
@@ -8434,6 +8492,15 @@
     .record-more { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: #fff6e4; }
     .records-screen .pass-box { margin: 0 auto 12px; }
     .bug-head { margin: 22px 0 8px; font-size: 22px; text-align: center; color: #ffe7a8; }
+    .pick-tools { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 0 0 10px; }
+    .pick-btn { padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(212, 168, 74, 0.5); background: rgba(0, 0, 0, 0.3); color: #fff6e4; font-weight: 800; cursor: pointer; }
+    .pick-btn.on { background: #d4a84a; color: #2a1c08; }
+    .pick-wrap { max-height: 46vh; overflow: auto; }
+    .album-card { position: relative; }
+    .album-odds { position: absolute; top: 4px; right: 4px; z-index: 30; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.78); color: #ffe6a8; border: 1px solid rgba(212, 168, 74, 0.6); font-size: 13px; font-weight: 800; pointer-events: none; }
+    .pick-table { width: 100%; border-collapse: collapse; color: #fff6e4; }
+    .pick-table th, .pick-table td { border-bottom: 1px solid rgba(212, 168, 74, 0.3); padding: 6px 10px; text-align: left; font-size: 16px; font-weight: 700; }
+    .pick-table th { color: #ffe6a8; position: sticky; top: 0; background: #2a1c08; }
     .bug-drop { margin: 0 0 4px; }
     .bug-drop button { width: 100%; }
     .bug-line { display: block; margin: 0 0 4px; }
@@ -15069,6 +15136,7 @@
     let eventDeckOpen = false;
     let showFoeDeck = false;
     let albumTab = "all";
+    let albumOdds = false;
     let albumJob = "";
     let albumZoom = "";
     let albumScrollTop = 0;
@@ -15078,6 +15146,10 @@
     let gearOpen = null;
     let gearHover = "";
     let stolen = [];
+    // カードのピック率：場面ごと {場面: {カード名: [提示された回数, 選ばれた回数]}}
+    let runPicks = {};
+    let pickScope = "mine";
+    let pickSplit = false;
     let runSlain = [];
     let removed = [];
     let beggarGift = [];
@@ -16525,7 +16597,33 @@
       }, { passive: true });
     }
 
+    function fitDefeatRoad() {
+      document.querySelectorAll(".battle-screen.defeat-board .road-map ol").forEach((ol) => {
+        const nodes = [...ol.querySelectorAll(".road-node")];
+        if (!nodes.length || !ol.clientHeight) return;
+        const gap = 3;
+        const style = getComputedStyle(ol);
+        const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+        const avail = ol.clientHeight - pad - gap * Math.max(0, nodes.length - 1);
+        const size = Math.max(12, Math.floor(Math.min(ol.clientWidth - 4, avail / nodes.length)));
+        ol.style.gap = `${gap}px`;
+        ol.style.overflow = "hidden";
+        ol.style.justifyContent = "center";
+        ol.scrollTop = 0;
+        nodes.forEach((node) => {
+          node.style.width = `${size}px`;
+          node.style.height = `${size}px`;
+          node.style.flex = "0 0 auto";
+          node.style.aspectRatio = "auto";
+        });
+      });
+    }
+
     function placeRoad(mode) {
+      if (showingDefeatBoard()) {
+        fitDefeatRoad();
+        return;
+      }
       const ols = [...document.querySelectorAll(".road-map ol")];
       if (roadMotion && !mode) {
         const live = ols.some((ol) => ol.dataset.roadGliding === "1");
@@ -22124,7 +22222,8 @@
         closeFightStep("lose");
         defeatSnap = captureDefeat();
         endRun(false);
-        blackFade(() => { screen = "defeat"; render(); });
+        screen = "battle";
+        render();
         return;
       }
       if (kind === "win") {
@@ -22176,12 +22275,15 @@
         fatalHold = true;
       }
       const fatal = kind === "lose";
-      const fatalWait = fatal ? 11000 : 0;
       const poisonWait = (fxPoisonApply.player || fxPoisonApply.enemy) ? 1500 : 0;
-      const wait = Math.max(720, drainMs(), playerNumber ? (fatal ? 3200 : 1850) : 0, guardKind === "hold" || guardKind === "parry" ? 1750 : 0, fatalWait, poisonWait);
+      const wait = Math.max(720, drainMs(), playerNumber ? 1850 : 0, guardKind === "hold" || guardKind === "parry" ? 1750 : 0, poisonWait);
       clearTimer();
       render();
       const go = () => finish(kind);
+      if (fatal) {
+        timer = setTimeout(go, 3000);
+        return;
+      }
       if (kind !== "win") {
         timer = setTimeout(go, wait);
         return;
@@ -22477,6 +22579,7 @@
         longest: sealed.longest || "",
         killer: sealed.killer || "",
         stars: Number(sealed.stars) || 0,
+        picks: sealed.picks && typeof sealed.picks === "object" ? sealed.picks : {},
         playMs: sealed.playMs == null ? null : Math.max(0, Number(sealed.playMs) || 0),
         at: sealed.at || new Date().toISOString(),
       };
@@ -22523,6 +22626,18 @@
         writeAccount(account);
       }
       return (account.runs || runs).slice();
+    }
+
+    // このブラウザの攻略記録（ピック率を含む）を全部消す。バグ報告とセーブ本体は残す
+    function clearBrowserRuns() {
+      const account = readAccount();
+      account.runs = [];
+      Object.keys(account.slots || {}).forEach((name) => {
+        const slot = account.slots[name];
+        const sheet = slot && slot.save && slot.save.runSheet;
+        if (sheet && sheet.sealed) sheet.sealed = null;
+      });
+      writeAccount(account);
     }
 
     function sendRunSheet() {
@@ -22708,6 +22823,7 @@
         smithMat,
         smithName,
         smithElem,
+        runPicks,
       };
     }
 
@@ -22967,6 +23083,7 @@
       growthLine = data.growthLine || "";
       dropLine = data.dropLine || "";
       victoryGear = data.victoryGear && data.victoryGear.name ? data.victoryGear : null;
+      runPicks = data.runPicks && typeof data.runPicks === "object" ? data.runPicks : {};
       victoryEnchant = data.victoryEnchant && data.victoryEnchant.elem ? data.victoryEnchant : null;
       victoryItem = data.victoryItem && data.victoryItem.name ? data.victoryItem : null;
       hurtRestUsed = !!data.hurtRestUsed;
@@ -23408,6 +23525,7 @@
         if (pick.kind === "card") {
           // 山札は出さないので、デッキへ飛ばさず、そのまま受け取って次へ
           if (!takeGift(pick)) return;
+          pickTook("bless", pick.card);
           noteBless(blessChoiceText(pick));
           blessPicks = [];
           finishEvent();
@@ -23663,6 +23781,7 @@
       const card = trainPicks[index];
       if (!card) return;
       if (!takeGift({ kind: "card", card })) return;
+      pickTook("train", card);
       const grown = maxOneMastery();
       trainPicks = [];
       floorPhase = "show";
@@ -24037,6 +24156,7 @@
       const bootN = runSpdBonus();
       const boots = bootN > 1 ? `革靴×${bootN}` : bootN === 1 ? "革靴" : "なし";
       runSheet.sealed = {
+        picks: JSON.parse(JSON.stringify(runPicks || {})),
         hero: heroName(),
         dungeon: dungeonName,
         floors: dungeonFloors,
@@ -24093,7 +24213,7 @@
       return `<div class="end-pills">${items.map((text) => `<span>${esc(text)}</span>`).join("")}</div>`;
     }
 
-    function runSheetHtml(brief) {
+    function runSheetHtml(brief, part) {
       const sealed = runSheet && runSheet.sealed;
       if (!sealed) return `<p class="ending-lead">この攻略の記録は無い。</p>`;
       const win = sealed.result === "win";
@@ -24118,22 +24238,41 @@
         ["メダル", gear.medal || "なし"],
       ].map(([label, name]) => `<div><span>${esc(label)}</span><b>${esc(name)}</b></div>`).join("");
       const floors = (sealed.steps || []).map((row) => `<li><b>${esc(row.floor)}</b><span>${esc(row.name)}${row.note ? `　${esc(row.note)}` : ""}</span></li>`).join("");
-      return `<p class="ending-lead">${esc(lead)}</p>
+      const stars = Math.max(0, Number(sealed.stars) || 0);
+      const head = `<p class="ending-lead">${esc(lead)}</p>
         <div class="end-chips">
           ${endChip("レベル", Number(sealed.level) || 0)}
           ${endChip("残HP", `${Number(sealed.hp) || 0}/${Number(sealed.maxHp) || 0}`)}
-          ${endChip("最終★", Number(sealed.stars) || 0)}
+          ${endChip("最終★", stars)}
           ${endChip("到達", `${sealed.reached || ""} / ${Number(sealed.floors) || 0}F`)}
           ${playTimeText(sealed.playMs) ? endChip("時間", playTimeText(sealed.playMs)) : ""}
         </div>
         <section class="end-block"><h3>装備</h3><div class="end-gear">${gearRows}</div></section>
         <section class="end-block"><h3>ステータス</h3><p>ATK ${Number(sealed.atk) || 0}　DEF ${Number(sealed.def) || 0}　SPD ${Number(sealed.spd) || 0}</p></section>
-        <section class="end-block"><h3>デッキ</h3>${endPills(deck)}</section>
-        ${brief ? "" : `<section class="end-block"><h3>祝福</h3><p>${esc(sealed.bless || "なし")}</p></section>`}
+        <section class="end-block"><h3>デッキ</h3>${endPills(deck)}</section>`;
+      const tail = `${brief ? "" : `<section class="end-block"><h3>祝福</h3><p>${esc(sealed.bless || "なし")}</p></section>`}
         ${brief ? "" : `<section class="end-block"><h3>会った敵</h3>${endPills(meet)}</section>`}
         ${brief ? "" : `<section class="end-block"><h3>いちばん長い戦い</h3><p>${esc(sealed.longest || "なし")}</p></section>`}
         ${win ? "" : `<section class="end-block"><h3>倒された相手</h3><p>${esc(killer || "なし")}</p></section>`}
         ${brief ? "" : `<section class="end-block"><h3>道</h3><ol class="end-floors">${floors}</ol></section>`}`;
+      const note = win ? "" : `<p class="ending-note">最終★${stars}は、この攻略の記録だけ。初期デッキに戻った。装備を失った。次の攻略は★0から。</p>`;
+      if (part === "hand") return head + note;
+      if (part === "log") return tail;
+      if (part === "all") return head + tail + note;
+      return head + tail;
+    }
+
+    function showingDefeatBoard() {
+      return screen === "battle" && runEnded === "lose" && outcome === "lose";
+    }
+
+    function defeatHandHtml() {
+      const phone = document.documentElement.classList.contains("phone");
+      return runSheetHtml(false, phone ? "all" : "hand");
+    }
+
+    function defeatLogHtml() {
+      return runSheetHtml(false, "log");
     }
 
     function endingFrame(win) {
@@ -24187,6 +24326,7 @@
         floorKind = "挑戦者に祝福を";
         floorPhase = "bless";
         blessPicks = rollBlessPicks();
+        pickShown("bless", blessPicks.map((row) => (row && row.kind === "card" ? row.card : null)));
         floorNote = "女神は祝福を三つ差し出した。受け取れるのは一つだけ。";
         floorPrompt = "";
         if (entranceBlessNow()) armRare("bless");
@@ -24236,6 +24376,7 @@
           floorKind = "挑戦者に祝福を";
           floorPhase = "bless";
           blessPicks = rollBlessPicks();
+          pickShown("bless", blessPicks.map((row) => (row && row.kind === "card" ? row.card : null)));
           floorNote = "";
           floorPrompt = "";
         }
@@ -24243,6 +24384,7 @@
         floorKind = "修行";
         floorPhase = "train";
         trainPicks = rollTrainPicks();
+        pickShown("train", trainPicks);
         floorNote = "女の戦士は汗を飛ばしながら、素振りを続ける。\nダンジョンに来る前に、やっておけという話だ。\n新しい技を覚えた。同時に、筋肉痛も襲ってきた。";
         floorPrompt = trainPicks.length ? "カードを一つ選べ。" : "もらえるカードは無かった。";
         if (!trainPicks.length) floorPhase = "show";
@@ -24674,6 +24816,7 @@
       gearOpen = null;
       gearOffer = null;
       stolen = [];
+      runPicks = {};
       runSlain = [];
       runSheet = emptyRunSheet();
       runSheet.startedAt = Date.now();
@@ -24732,6 +24875,13 @@
     function enterSavedScreen() {
       askLeave = false;
       if (runEnded === "lose") {
+        if (player && enemy) {
+          screen = "battle";
+          outcome = outcome || "lose";
+          phase = "end";
+          render();
+          return;
+        }
         screen = "defeat";
         render();
         return;
@@ -26599,8 +26749,20 @@
       return albumGenre(card) === genre;
     }
 
+    // カードリストの確率表示：勝利報酬で、そのカードが1枠に出る割合（確率画面の「共通」「戦士」と同じ計算）
+    function rewardOddsMap() {
+      const starterNames = new Set(CARD_POOL.map(([name]) => name));
+      const pool = (names, book) => names.map((name) => ({ name, stars: Number((book[name] || {}).stars) || 1 }));
+      const common = pool(Object.keys(COMMON).filter((name) => !isItemCard(COMMON[name])), COMMON);
+      const warrior = pool(Object.keys(WARRIOR).filter((name) => !starterNames.has(name)), WARRIOR);
+      const map = new Map();
+      [common, warrior].forEach((cards) => rarityShareRows(cards).forEach((row) => map.set(row[0], row[3])));
+      return map;
+    }
+
     function renderAlbum() {
       if (albumTab === "初期デッキ") albumTab = "all";
+      const oddsMap = albumOdds ? rewardOddsMap() : null;
       const catalog = albumCatalog();
       const tabOrder = ALBUM_GENRES.filter((name) => catalog.some((card) => albumInGenre(card, name)));
       if (!tabOrder.includes(albumTab) && albumTab !== "all" && albumTab !== "未採用") albumTab = "all";
@@ -26626,7 +26788,7 @@
         const on = albumZoom === zoomId;
         const cap = ` aria-label="${esc(card.name)}のカードを拡大"`;
         const asFoe = card.klass === "敵";
-        return `<button type="button" class="card preview ${faceTone(card, asFoe)} album-card${on ? " on" : ""}" data-art-zoom="${esc(zoomId)}"${cap} aria-pressed="${on ? "true" : "false"}">${cardFace(card, false, asFoe)}</button>`;
+        return `<button type="button" class="card preview ${faceTone(card, asFoe)} album-card${on ? " on" : ""}" data-art-zoom="${esc(zoomId)}"${cap} aria-pressed="${on ? "true" : "false"}">${cardFace(card, false, asFoe)}${oddsMap ? `<span class="album-odds">${oddsMap.has(card.name) ? `報酬 ${oddsMap.get(card.name)}` : "報酬に出ない"}</span>` : ""}</button>`;
       }).join("");
       const metaLine = albumTab === "未採用"
         ? "押すと右半分に拡大"
@@ -26643,7 +26805,7 @@
             ${albumTop}
             <div class="album-tabs" role="tablist">${tabs}</div>
             ${jobTabs ? `<div class="album-tabs album-jobs" role="tablist">${jobTabs}</div>` : ""}
-            <p class="album-meta">${metaLine}</p>
+            <p class="album-meta">${metaLine}　<button type="button" class="pick-btn${albumOdds ? " on" : ""}" data-album-odds="1">確率</button></p>
             ${unadoptedBody}
           </div>
           ${artZoomSide(albumZoom)}
@@ -26692,7 +26854,7 @@
         const drop = open ? `<div class="bug-drop"><button type="button" class="danger" data-action="bug-delete" data-id="${esc(row.id)}">この報告を消す</button></div>` : "";
         return `<div class="bug-entry"><button type="button" class="records-item" data-action="bug-open" data-index="${index}"><span class="record-name">${esc(row.foe || "相手なし")}</span><span class="record-line">${esc(bugWhen(row.at))}　${esc(row.dungeon || "")} ${Number(row.floor) || 0}F　${esc(row.note || "")}</span>${more}</button>${drop}</div>`;
       }).join("");
-      const body = `${gate}<div class="records-list">${shared ? `<p>みんなの記録です。</p>` : ""}${rows || `<p>まだ記録はありません。</p>`}</div><h2 class="bug-head">バグ報告</h2><div class="records-list">${bugRows || `<p>まだありません。戦闘中のバグ報告で残ります。</p>`}</div>`;
+      const body = `${pickSectionHtml()}${gate}<div class="records-list">${shared ? `<p>みんなの記録です。</p>` : ""}${rows || `<p>まだ記録はありません。</p>`}</div><h2 class="bug-head">バグ報告</h2><div class="records-list">${bugRows || `<p>まだありません。戦闘中のバグ報告で残ります。</p>`}</div>`;
       root.innerHTML = `
         <div class="menu records-screen">
           <h1>統計</h1>
@@ -30019,15 +30181,92 @@
         }
         rewardPicks = [];
         bossPicks = bossChoices();
+        pickShown("boss", bossPicks.map((row) => (row && row.kind === "card" ? row.card : null)));
         rewardStep = "boss";
         armRare("reward");
         noteBattleReward();
         return;
       }
       rewardPicks = rewardTrio();
+      pickShown("reward", rewardPicks);
       rewardStep = "cards";
       armRare("reward");
       noteBattleReward();
+    }
+
+    // ピック率：提示された回数と、選ばれた回数を数える
+    const PICK_SOURCES = [["reward", "勝利報酬"], ["boss", "ボス報酬"], ["bless", "祝福"], ["train", "修行"]];
+    function pickBump(src, name, slot) {
+      if (!name) return;
+      if (!runPicks || typeof runPicks !== "object") runPicks = {};
+      if (!runPicks[src]) runPicks[src] = {};
+      if (!runPicks[src][name]) runPicks[src][name] = [0, 0];
+      runPicks[src][name][slot] += 1;
+    }
+    function pickShown(src, list) {
+      (list || []).forEach((card) => { if (card && card.name) pickBump(src, card.name, 0); });
+    }
+    function pickTook(src, card) {
+      if (card && card.name) pickBump(src, card.name, 1);
+    }
+    // 複数の記録を {カード名: {場面: [提示, 選択]}} に足し合わせる
+    function pickTotals(runs) {
+      const out = {};
+      (runs || []).forEach((run) => {
+        const picks = run && run.picks;
+        if (!picks || typeof picks !== "object") return;
+        Object.keys(picks).forEach((src) => {
+          const rows = picks[src] || {};
+          Object.keys(rows).forEach((name) => {
+            const pair = rows[name];
+            if (!Array.isArray(pair)) return;
+            if (!out[name]) out[name] = {};
+            if (!out[name][src]) out[name][src] = [0, 0];
+            out[name][src][0] += Number(pair[0]) || 0;
+            out[name][src][1] += Number(pair[1]) || 0;
+          });
+        });
+      });
+      return out;
+    }
+    function pickTableHtml(runs) {
+      const totals = pickTotals(runs);
+      const pct = (a, b) => (b > 0 ? `${Math.round((a / b) * 1000) / 10}%` : "-");
+      const rows = Object.keys(totals).map((name) => {
+        const by = totals[name];
+        let shownN = 0;
+        let tookN = 0;
+        PICK_SOURCES.forEach(([key]) => { if (by[key]) { shownN += by[key][0]; tookN += by[key][1]; } });
+        return { name, by, shownN, tookN, rate: shownN ? tookN / shownN : 0 };
+      }).sort((a, b) => b.rate - a.rate || b.shownN - a.shownN);
+      if (!rows.length) return `<p>まだ記録はありません。このあとの攻略から数えます。</p>`;
+      const head = pickSplit
+        ? `<tr><th>カード</th>${PICK_SOURCES.map(([, label]) => `<th>${label}</th>`).join("")}</tr>`
+        : `<tr><th>カード</th><th>提示</th><th>選択</th><th>ピック率</th></tr>`;
+      const body = rows.map((row) => {
+        if (!pickSplit) return `<tr><td>${esc(row.name)}</td><td>${row.shownN}</td><td>${row.tookN}</td><td>${pct(row.tookN, row.shownN)}</td></tr>`;
+        const cells = PICK_SOURCES.map(([key]) => {
+          const pair = row.by[key];
+          return `<td>${pair ? `${pair[1]}/${pair[0]}（${pct(pair[1], pair[0])}）` : "-"}</td>`;
+        }).join("");
+        return `<tr><td>${esc(row.name)}</td>${cells}</tr>`;
+      }).join("");
+      return `<table class="pick-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    }
+    function pickSectionHtml() {
+      const all = pickScope === "all";
+      const sharedRuns = Array.isArray(recordRuns) ? recordRuns : null;
+      let table;
+      if (all && !sharedRuns) table = `<p>全員分は、管理の言葉で記録を開くと出ます。</p>`;
+      else table = pickTableHtml(all ? sharedRuns : browserRuns());
+      return `<h2 class="bug-head">カードのピック率</h2>
+        <div class="pick-tools">
+          <button type="button" class="pick-btn${all ? "" : " on"}" data-action="pick-scope" data-scope="mine">俺だけ</button>
+          <button type="button" class="pick-btn${all ? " on" : ""}" data-action="pick-scope" data-scope="all">全員</button>
+          <button type="button" class="pick-btn${pickSplit ? " on" : ""}" data-action="pick-split">場面ごとに分ける</button>
+          <button type="button" class="pick-btn" data-action="runs-clear">プレイデータ初期化</button>
+        </div>
+        <div class="pick-wrap">${table}</div>`;
     }
 
     function noteBattleReward() {
@@ -30050,6 +30289,7 @@
       if (rewardStep !== "boss") return;
       const pick = bossPicks[index];
       if (!pick) return;
+      if (pick.kind === "card") pickTook("boss", pick.card);
       playPickCenter(`[data-action="reward-boss"][data-reward="${index}"]`, () => {
         if (rewardStep !== "boss") return;
         const flight = pick.kind === "card" && pick.card
@@ -30342,6 +30582,7 @@
       playPickCenter(`[data-action="reward-card"][data-reward="${index}"]`, () => {
         if (rewardStep !== "cards") return;
         const flight = captureRewardCardFlight(`[data-action="reward-card"][data-reward="${index}"] .card`);
+        pickTook("reward", card);
         stolen.push(keepCard(card));
         sendStarsHome();
         const picked = document.querySelector(`[data-action="reward-card"][data-reward="${index}"]`);
@@ -31886,8 +32127,15 @@
       const mineThreat = mineBar ? mineBar.loss : (cast.take && cast.take.hp > 0 ? cast.take.hp : 0);
       const mineHeal = mineBar ? mineBar.gain : (cast.give && cast.give.heal > 0 ? cast.give.heal : 0);
       const foeHeal = foeBar ? foeBar.gain : (cast.take && cast.take.heal > 0 ? cast.take.heal : 0);
+      const defeatNow = showingDefeatBoard();
+      const handBar = defeatNow
+        ? `<div class="handbar defeat-hand"><div class="defeat-sheet">${defeatHandHtml()}</div><div class="title-run-actions">${menuButton("もう一挑戦", "retry", true)}${menuButton("タイトルへ", "title")}</div></div>`
+        : `<div class="handbar"><div class="mana-dock">${pips()}</div><div class="hand${dealNow ? " deal-pending" : ""}">${cards}</div></div>`;
+      const logPane = defeatNow
+        ? `<aside class="side-rail"><div class="battle-log defeat-log"><h2>ログ</h2>${defeatLogHtml()}</div></aside>`
+        : (showLog ? `<aside class="side-rail"><div class="battle-log"><h2>ログ</h2>${logHtml}</div></aside>` : "");
       root.innerHTML = `
-        <div class="battle-screen${showLog ? "" : " no-log"}${phoneLogOpen ? " log-open" : ""}${noManaNow ? " no-mana" : ""}${fatalNow ? " fatal" : ""}${pathPick ? " path-pick" : ""}${rewarding ? " rewarding" : ""}">
+        <div class="battle-screen${defeatNow || showLog ? "" : " no-log"}${phoneLogOpen ? " log-open" : ""}${noManaNow ? " no-mana" : ""}${fatalNow ? " fatal" : ""}${pathPick ? " path-pick" : ""}${rewarding ? " rewarding" : ""}${defeatNow ? " defeat-board" : ""}">
         <div class="game">
           <header class="hud-top">
             <div class="dungeon">
@@ -31946,13 +32194,10 @@
             </div>
           </div>
           </div>
-          <div class="handbar">
-              <div class="mana-dock">${pips()}</div>
-              <div class="hand${dealNow ? " deal-pending" : ""}">${cards}</div>
-            </div>
+          ${handBar}
         </div>
         ${roadMapHtml()}
-        ${showLog ? `<aside class="side-rail"><div class="battle-log"><h2>ログ</h2>${logHtml}</div></aside>` : ""}
+        ${logPane}
         </div>
         ${deckOverlay()}
         ${pileLookOverlay()}
@@ -32448,6 +32693,7 @@
       fitStage();
       fitPathArtToRoad();
       if (screen === "battle" || screen === "fx") fitHand();
+      if (showingDefeatBoard()) fitDefeatRoad();
       fitSearchGearPop();
       fitBeggarDeck();
         fitSmithDeck();
@@ -32457,6 +32703,7 @@
         fitStage();
         fitPathArtToRoad();
         if (screen === "battle" || screen === "fx") fitHand();
+        if (showingDefeatBoard()) fitDefeatRoad();
         fitSearchGearPop();
         fitBeggarDeck();
         fitSmithDeck();
@@ -32678,6 +32925,12 @@
         }
         if (name === "fullscreen") { toggleFullscreen(); return; }
         if (name === "road-home") { placeRoad("home"); return; }
+        if (name === "retry") {
+          castPicked = false;
+          screen = "character";
+          render();
+          return;
+        }
         if (name === "title") goTitle();
         if (name === "ask-title") { showDeck = false; showFoeDeck = false; pileLook = ""; goTitle(); return; }
         if (name === "toggle-map") { eventMapOpen = !eventMapOpen; render(); }
@@ -32977,6 +33230,23 @@
           });
           return;
         }
+        if (name === "pick-scope") {
+          pickScope = action.dataset.scope === "all" ? "all" : "mine";
+          render();
+          return;
+        }
+        if (name === "runs-clear") {
+          if (window.confirm("プレイデータ（攻略記録とピック率）を初期化します。元に戻せません。よろしいですか？")) {
+            clearBrowserRuns();
+            render();
+          }
+          return;
+        }
+        if (name === "pick-split") {
+          pickSplit = !pickSplit;
+          render();
+          return;
+        }
         if (name === "records-open") {
           const index = Number(action.dataset.index);
           recordOpen = recordOpen === index ? -1 : index;
@@ -33060,6 +33330,13 @@
         if (name === "dual-shield") chooseDual("shield");
         return;
       }
+      const oddsBtn = el.closest("[data-album-odds]");
+      if (oddsBtn && screen === "album") {
+        albumOdds = !albumOdds;
+        captureAlbumScroll();
+        render();
+        return;
+      }
       const jobBtn = el.closest("[data-album-job]");
       if (jobBtn && screen === "album") {
         const job = jobBtn.dataset.albumJob || "";
@@ -33128,22 +33405,6 @@
       if (screen !== "battle" || askLeave) return;
       if (showDeck || showFoeDeck || pileLook) {
         if (event.key === "Escape") { showDeck = false; showFoeDeck = false; pileLook = ""; render(); }
-        return;
-      }
-      if (event.key === "Enter") endTurn();
-      if (/^[1-9]$/.test(event.key) || event.key === "0") {
-        playFromHand(event.key === "0" ? 9 : Number(event.key) - 1);
-      }
-    });
-
-    fitStage();
-    loadSettings();
-    loadAccount();
-    if (!resumeLive()) render();
-  </script>
-</body>
-</html>
- === "Escape") { showDeck = false; showFoeDeck = false; pileLook = ""; render(); }
         return;
       }
       if (event.key === "Enter") endTurn();
