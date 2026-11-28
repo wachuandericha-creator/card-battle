@@ -10246,21 +10246,14 @@
     .menu.event .smith-how p + p { margin-top: 8px; }
     /* 祝福の報酬は大きく。右半分の横幅いっぱいに、余白は少しだけ（2026-11-25） */
     .menu.event.bless { --choice-w: 258px; }
-    /* 祝福の背景：横長の女神の絵を、うすく敷く（2026-11-25） */
-    /* 全イベント共通：そのイベントの絵を、ぼかして薄く背景に敷く（2026-11-25） */
-    /* 背景は画面いっぱい（マップ・上の帯・ログのうしろまで）に敷く。絵は切らずに全体が見える（2026-11-26） */
+    /* 全イベントのうすい背景は、先にぼかして保存した絵。表示のときにぼかさない（2026-11-28） */
     .battle-screen.event-host[style*="--event-bg"] { position: relative; isolation: isolate; }
     .battle-screen.event-host[style*="--event-bg"]::before {
       content: "";
       position: absolute;
-      inset: -40px;
+      inset: 0;
       z-index: -1;
-      background:
-        linear-gradient(rgba(12, 9, 7, 0.86), rgba(12, 9, 7, 0.86)),
-        var(--event-bg) center -20px / cover no-repeat;
-      filter: blur(14px);
-      transform: translateZ(0);
-      will-change: transform;
+      background: var(--event-bg) center / cover no-repeat;
       pointer-events: none;
     }
     .menu.event.bless .event-side .event-choice {
@@ -13926,24 +13919,25 @@
       pointer-events: none;
       background: linear-gradient(115deg, transparent 36%, var(--foil) 49%, #fff 50%, var(--foil) 51%, transparent 64%) 160% 0 / 260% 100% no-repeat;
       mix-blend-mode: screen;
-      animation: rare-foil 2.8s ease-in-out calc(0.55s + var(--d, 0s)) infinite;
+      animation: rare-foil 3.8s ease-in-out calc(0.55s + var(--d, 0s)) infinite;
     }
     @keyframes rare-foil {
       0% { background-position: 160% 0; }
-      42%, 100% { background-position: -60% 0; }
+      /* 光が通り終わるまでは今までどおり。そのあとの空きを長くして、次のシャインまで間をあける */
+      31%, 100% { background-position: -60% 0; }
     }
     /* 光の帯：銀は細く白い光が1回、金は太く暖かい光が2回走る。ボスは金と同じ */
     .rare-2 .card.preview::after {
       background: linear-gradient(115deg, transparent 41%, rgba(214, 230, 255, 0.55) 47%, #fff 50%, rgba(214, 230, 255, 0.55) 53%, transparent 59%) 160% 0 / 260% 100% no-repeat;
-      animation: rare-foil 3.4s ease-in-out calc(0.7s + var(--d, 0s)) infinite;
+      animation: rare-foil 4.6s ease-in-out calc(0.7s + var(--d, 0s)) infinite;
     }
     .rare-3 .card.preview::after, .rare-4 .card.preview::after, .rare-5 .card.preview::after {
       background: linear-gradient(115deg, transparent 28%, rgba(255, 214, 90, 0.5) 40%, #fff6cc 50%, rgba(255, 214, 90, 0.5) 60%, transparent 72%) 160% 0 / 260% 100% no-repeat;
-      animation: rare-foil 3.4s ease-in-out calc(0.7s + var(--d, 0s)) infinite;
+      animation: rare-foil 4.6s ease-in-out calc(0.7s + var(--d, 0s)) infinite;
     }
     .rare-boss .card.preview::after {
       background: linear-gradient(115deg, transparent 12%, rgba(255, 214, 90, 0.5) 30%, #fff6cc 50%, rgba(255, 214, 90, 0.5) 70%, transparent 88%) 160% 0 / 260% 100% no-repeat;
-      animation: rare-foil 3.4s ease-in-out calc(0.7s + var(--d, 0s)) infinite;
+      animation: rare-foil 4.6s ease-in-out calc(0.7s + var(--d, 0s)) infinite;
     }
     /* 虹色の箔：金以上が出たときだけ。すぐ消える */
     .rare-3 .card.preview::before, .rare-4 .card.preview::before, .rare-5 .card.preview::before, .rare-boss .card.preview::before {
@@ -26785,8 +26779,17 @@
       const lead = `<div class="event-lead${art ? "" : " no-art"}">${artBox}<div class="event-stack"><div class="event-title">${title}</div><div class="event-side">${titleGap}<div class="event-copy">${note}</div><div class="event-choice">${choiceBody}</div></div></div></div>`;
       const choiceShell = lead;
       const roadDeck = "";
-      // 背景：祝福は横長の女神の絵、ほかのイベントは各自の絵
-      const bgPic = floorKind === "挑戦者に祝福を" ? "blessing-goddess-f.jpg?v=2" : eventRow ? eventRow[0] : "";
+      // うしろの薄い絵は、先にぼかして保存したもの。手前の挿絵はそのまま
+      const eventBg = {
+        "挑戦者に祝福を": "event-bg-bless.jpg?v=1",
+        "探索": "event-bg-search.jpg?v=1",
+        "休憩": "event-bg-rest.jpg?v=1",
+        "物乞いに遭遇": "event-bg-beggar.jpg?v=1",
+        "修行": "event-bg-train.jpg?v=1",
+        "お店": "event-bg-shop.jpg?v=1",
+        "鍛冶屋": "event-bg-smith.jpg?v=1",
+      };
+      const bgPic = eventBg[floorKind] || "";
       const bgStyle = bgPic ? ` style="--event-bg:url('${esc(bgPic)}')"` : "";
       root.innerHTML = eventShell(`<div class="menu event${runEntrance ? " run-in" : ""}${floorKind === "物乞いに遭遇" ? " beggar" : ""}${floorKind === "鍛冶屋" ? " smith" : ""}${floorKind === "探索" ? " search" : ""}${floorKind === "修行" ? " train" : ""}${floorKind === "挑戦者に祝福を" ? " bless" : ""}${shopMode ? " shop" : ""}"${bgStyle}>${floorFlash}${choiceShell}</div>${roadDeck}`);
       runEntrance = false;
