@@ -815,27 +815,45 @@
       opacity: 0.55;
     }
     .vs-mark:not(:disabled):hover { filter: brightness(1.08); }
-    /* 光るときは文字そのものに手を加えない（フォントも縁取りも同じ）。うしろに光だけを敷く */
-    .vs-mark.spent::before {
+    /* 光るときは文字そのものに手を加えない（フォントも縁取りも同じ）。うしろにシャインとホロだけを敷く */
+    .vs-mark.spent::before,
+    .vs-mark.spent::after {
       content: "VS";
       position: absolute;
       left: 0;
       top: 0;
       padding: inherit;
-      z-index: -1;
-      color: #ffe7a4;
-      -webkit-text-stroke: 0;
-      text-shadow:
-        0 0 10px #fff,
-        0 0 24px #ffd36a,
-        0 0 44px #ffb020,
-        0 0 70px #ff9a00;
       pointer-events: none;
-      animation: vs-gold 1.15s ease-in-out infinite;
+      -webkit-text-stroke: 0;
     }
-    @keyframes vs-gold {
-      0%, 100% { opacity: 0.6; }
+    .vs-mark.spent::before {
+      z-index: -1;
+      color: transparent;
+      text-shadow:
+        0 0 6px #fff,
+        0 0 14px #fff,
+        0 0 28px #fff6d0,
+        0 0 48px #ffd36a;
+      animation: vs-shine 1.15s ease-in-out infinite;
+    }
+    .vs-mark.spent::after {
+      z-index: -2;
+      color: transparent;
+      background: linear-gradient(100deg, #ff4d88, #ffe14a, #5dffb0, #5ec8ff, #e090ff, #ff4d88);
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      filter: blur(4px) saturate(1.6);
+      opacity: 1;
+      animation: vs-holo 2.6s linear infinite;
+    }
+    @keyframes vs-shine {
+      0%, 100% { opacity: 0.55; }
       50% { opacity: 1; }
+    }
+    @keyframes vs-holo {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
     }
     /* 虹色の箔：金以上が出たときだけ。すぐ消える */
     .rare-3 .card.preview::before, .rare-4 .card.preview::before, .rare-5 .card.preview::before, .rare-boss .card.preview::before {
@@ -854,7 +872,9 @@
       30% { opacity: 0.5; }
       100% { opacity: 0; background-position: 100% 100%; }
     }    @media (prefers-reduced-motion: reduce) {
-      .vs-mark.spent::before { animation: none; opacity: 0.85; }
+      .vs-mark.spent::before,
+      .vs-mark.spent::after { animation: none; }
+      .vs-mark.spent::before { opacity: 0.85; }
     }
     .use-split {
       min-width: 0;
@@ -1128,7 +1148,7 @@
     /* 戦闘中の戦士／敵ステータス板の高さを揃える（2026-11-28） */
     .battle-screen:not(.event-host) .hero-plate,
     .battle-screen:not(.event-host) .foe-plate {
-      min-height: 214px;
+      min-height: 244px;
       display: flex;
       flex-direction: column;
     }
@@ -1142,7 +1162,7 @@
     .battle-screen:not(.event-host) .hero-plate .plate-split,
     .battle-screen:not(.event-host) .foe-plate .plate-split {
       flex: 0 0 auto;
-      min-height: 84px;
+      min-height: 114px;
       align-content: stretch;
       grid-auto-rows: 1fr;
     }
@@ -1674,7 +1694,7 @@
       gap: 0;
       width: 100%;
       margin-top: 0;
-      padding: 3px 0;
+      padding: 7px 0;
       box-sizing: border-box;
       font-size: 14px;
       letter-spacing: 0.04em;
@@ -1692,7 +1712,7 @@
       width: 100%;
       border-right: 0;
       border-bottom: 1px solid rgba(212, 168, 74, 0.45);
-      padding-bottom: 3px;
+      padding-bottom: 7px;
     }
     .battle-plate .plate-split.plate-tri .hp-line:last-child {
       border-bottom: 0;
@@ -3312,10 +3332,12 @@
       align-items: center;
       justify-content: center;
       margin: 0;
-      font-size: 42px;
-      font-weight: 800;
+      font-size: 64px;
+      font-weight: 900;
       line-height: 1;
       color: #ffe7a8;
+      text-shadow: 0 0 0 #ffe7a8, 0 2px 0 #5a3810;
+      -webkit-text-stroke: 1.5px #ffe7a8;
       transform: rotate(90deg);
     }
     .enchant-pick .compare-slot {
@@ -4724,6 +4746,30 @@
       24% { opacity: 1; transform: translate(calc(var(--bx) * 0.45), calc(var(--by) * 0.45)) scale(1.15); }
       100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(0.4); }
     }
+    /* バフの光が出た理由を、カード名で見せる */
+    .buff-name {
+      position: absolute;
+      left: var(--spot-head-x, 50%);
+      top: calc(var(--spot-head-y, 12%) - 4%);
+      z-index: 9;
+      transform: translateX(-50%);
+      padding: 4px 18px;
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      color: #fff2c4;
+      text-shadow: 0 0 10px rgba(255, 190, 60, 0.9), 0 2px 0 #3a1a04, 2px 0 0 #3a1a04, -2px 0 0 #3a1a04, 0 -2px 0 #3a1a04;
+      pointer-events: none;
+      opacity: 0;
+      animation: buff-name 1.5s ease-out var(--buff-delay, 0s) both;
+    }
+    @keyframes buff-name {
+      0% { opacity: 0; transform: translate(-50%, 14px) scale(0.9); }
+      18% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+      70% { opacity: 1; transform: translate(-50%, -8px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -22px) scale(1); }
+    }
     .anger-aura {
       position: absolute;
       inset: -8% -6% 2%;
@@ -5533,7 +5579,7 @@
       /* 手札カード列を戦闘の中心に合わせるため、マナは重ね置き（2026-11-28） */
       position: absolute;
       left: 8px;
-      top: 6px;
+      top: 10px;
       z-index: 2;
       flex: 0 0 auto;
       display: flex;
@@ -13061,8 +13107,21 @@
       animation: hero-lunge 0.34s cubic-bezier(0.15, 0.7, 0.2, 1);
       animation-iteration-count: var(--lunges, 1);
     }
+    /* 敵は左の味方へ一歩踏み込む。足元の位置は .foe-body に残す */
+    @keyframes foe-lunge {
+      0% { transform: translateX(0) rotate(0deg); }
+      28% { transform: translateX(-64px) rotate(3.5deg); }
+      50% { transform: translateX(-14px) rotate(1deg); }
+      100% { transform: translateX(0) rotate(0deg); }
+    }
+    .enemy-main.lunge {
+      transform-origin: 80% 92%;
+      animation: foe-lunge 0.34s cubic-bezier(0.15, 0.7, 0.2, 1);
+      animation-iteration-count: var(--lunges, 1);
+    }
     @media (prefers-reduced-motion: reduce) {
-      .hero-shoulder.lunge .hero-body { animation: none; }
+      .hero-shoulder.lunge .hero-body,
+      .enemy-main.lunge { animation: none; }
     }
     @keyframes hero-recoil-double {
       0% { transform: none; }
@@ -14660,22 +14719,16 @@
         glyph.style.fontSize = `${size}px`;
         mark.appendChild(glyph);
         const road = opt && opt.road;
-        if (road && (road.src || road.label)) {
+        if (road && road.src) {
           const side = document.createElement("div");
           side.className = "scene-floor-side";
-          if (road.src) {
-            const pic = document.createElement("img");
-            pic.className = "scene-floor-pic";
-            pic.src = road.src;
-            pic.alt = "";
-            side.appendChild(pic);
-          }
-          if (road.label) {
-            const kind = document.createElement("span");
-            kind.className = "scene-floor-kind";
-            kind.textContent = road.label;
-            side.appendChild(kind);
-          }
+          const pic = document.createElement("img");
+          pic.className = "scene-floor-pic";
+          pic.src = road.src;
+          pic.alt = "";
+          pic.style.width = `${size}px`;
+          pic.style.height = `${size}px`;
+          side.appendChild(pic);
           mark.appendChild(side);
         }
         veil.appendChild(mark);
@@ -14873,6 +14926,7 @@
     let fxSlash = false;
     let fxSlashes = [];
     let fxLunge = 0;
+    let fxFoeLunge = 0;
     let slashSeq = 0;
     let fxFoeHits = [];
     let fxHurt = false;
@@ -14897,6 +14951,13 @@
     let swordSurge = null;
     let swordSurgeTimer = null;
     let fxFoeBuff = false;
+    // バフの光が出た理由（カード名や特性名）。光といっしょに名前を出す
+    let fxBuffName = "";
+    let fxFoeBuffName = "";
+    function buffMark(foe, name) {
+      if (foe) { fxFoeBuff = true; fxFoeBuffName = name || ""; }
+      else { fxBuff = true; fxBuffName = name || ""; }
+    }
     let fxHit = null;
     let fxPoisonApply = { player: false, enemy: false };
     let fxStatusWard = [];
@@ -17759,14 +17820,14 @@
         enemy.rageDef = (Number(enemy.rageDef) || 0) + rage.down;
         syncEnemyAtk();
         syncEnemyDef();
-        fxFoeBuff = true;
+        buffMark(true, card.name);
         log(`${enemy.name}は${card.name}。ATK${signed(enemy.atk)}、DEF${signed(enemy.def)}。`, card, true);
         return;
       }
       enemy.anger = Math.max(0, Number(enemy.anger) || 0) + 1;
       syncEnemyAtk();
       syncEnemyDef();
-      fxFoeBuff = true;
+      buffMark(true, "怒り");
       log(`${enemy.name}は怒り。ATK+2、DEF-2。`);
     }
 
@@ -17866,13 +17927,13 @@
         player.atkMod = (Number(player.atkMod) || 0) + gain;
         noteStatCard("atk", card.name);
         syncGearStats();
-        fxBuff = true;
+        buffMark(false, card.name);
         log(`${heroName()}は${card.name}。この戦闘中、ATK${signed(player.atk)}。`, card);
         return;
       }
       enemy.grownAtk = (Number(enemy.grownAtk) || 0) + gain;
       syncEnemyAtk();
-      fxFoeBuff = true;
+      buffMark(true, card.name);
       log(`${enemy.name}は${card.name}。この戦闘中、ATK${signed(enemy.atk)}。`, card, true);
     }
 
@@ -17916,7 +17977,7 @@
       if (target === enemy && enemy.spiteOn) {
         enemy.spite = Math.max(0, Number(enemy.spite) || 0) + 1;
         syncEnemyAtk();
-        // 殴られるたびに出る強化なので、赤いオーラは出さない（怒りと混ざって見えるため）
+        buffMark(true, "弱者の意地");
         log(`${enemy.name}の弱者の意地。ATK${signed(enemy.atk)}。`);
         return;
       }
@@ -17924,7 +17985,7 @@
         player.atkMod = (Number(player.atkMod) || 0) + 1;
         noteStatCard("atk", player.spiteCard || "弱者の意地");
         syncGearStats();
-        fxBuff = true;
+        buffMark(false, "弱者の意地");
         log(`弱者の意地。ATK${signed(player.atk)}。`);
       }
     }
@@ -18243,7 +18304,7 @@
         player.atkMod = (Number(player.atkMod) || 0) + n;
         noteStatCard("atk", player.prideCard || "自信過剰");
         syncGearStats();
-        fxBuff = true;
+        buffMark(false, "自信過剰");
         detail += `自信過剰。ATK${signed(player.atk)}。`;
       }
       log(`${heroName()}は${card.name}。${detail}`, card);
@@ -18343,7 +18404,7 @@
       fxSlash = true;
       fxSlashes.push(slashSeq % 3);
       slashSeq += 1;
-      if (phase === "resolve") fxLunge += 1;
+      fxLunge += 1;
     }
 
     function poisonSentence(name, raw, reduced, result) {
@@ -18421,7 +18482,7 @@
         player.atkMod = (Number(player.atkMod) || 0) + 2;
         noteStatCard("atk", player.prideCard || "自信過剰");
         syncGearStats();
-        fxBuff = true;
+        buffMark(false, "自信過剰");
         log(`自信過剰。パリィ成功。ATK${signed(player.atk)}。`);
       }
       const focusN = Math.max(0, Number(player.focusOnParry) || 0);
@@ -18491,6 +18552,7 @@
         }
       }
       if (result.blocked > 0 && !(result.hpLoss > 0)) fxGuard = "hold";
+      if (dealt > 0 && (result.hpLoss > 0 || result.blocked > 0)) fxFoeLunge += 1;
       log(hurtSentence(enemy.name, name, amount + extra, 0, result, crit), card, true);
     }
 
@@ -19243,7 +19305,7 @@
       noteStatCard("atk", "流れた血");
       noteStatCard("def", "流れた血");
       syncGearStats();
-      fxBuff = true;
+      buffMark(false, "流れた血");
       log(`流れた血。ATK${signed(player.atk)}、DEF${signed(player.def)}。`);
     }
 
@@ -19545,7 +19607,7 @@
         pierceDamage(enemy, card.pierce, card, false);
         return;
       }
-      if (card && cardKind(card) === "orange") fxBuff = true;
+      if (card && cardKind(card) === "orange") buffMark(false, card.name);
       if (card && card.stealTop && !card.stealBusy) {
         stealArmed = { card, caster: "player" };
         return;
@@ -19632,7 +19694,7 @@
         noteStatCard("atk", card.name);
         noteStatCard("def", card.name);
         syncGearStats();
-        fxBuff = true;
+        buffMark(false, card.name);
         log(`${heroName()}は${card.name}。ATK${signed(player.atk)}、DEF${signed(player.def)}。このカードはデッキから削除。戦闘が終わると戻る。`, card);
         if (!card.damage && !card.block && !card.heal && !card.burn && !card.poison && !card.draw) return;
       }
@@ -20853,7 +20915,7 @@
         enemy.rageDef = (Number(enemy.rageDef) || 0) + rage.down;
         syncEnemyAtk();
         syncEnemyDef();
-        fxFoeBuff = true;
+        buffMark(true, card.name);
         log(`${enemy.name}は${card.name}。ATK${signed(enemy.atk)}、DEF${signed(enemy.def)}。`, card, true);
         return;
       }
@@ -23144,8 +23206,8 @@
       const afterCard = card && elem ? previewEnchantCard(card, elem) : null;
       const after = afterCard ? `<div class="card preview ${cardKind(afterCard)}">${cardFace(afterCard, false)}</div>` : "";
       const well = (inner) => `<div class="compare-face"><div class="compare-well">${inner}</div></div>`;
-      const col = (label, inner) => `<div class="compare-col"><p class="compare-label">${label}</p><div class="compare-slot">${well(inner)}</div></div>`;
-      return `<div class="enchant-compare" aria-label="エンチャントの前後">${col("エンチャント前", before)}<p class="compare-arrow" aria-hidden="true">→</p>${col("エンチャント後", after)}</div>`;
+      const col = (inner) => `<div class="compare-col"><div class="compare-slot">${well(inner)}</div></div>`;
+      return `<div class="enchant-compare" aria-label="エンチャントの前後">${col(before)}<p class="compare-arrow" aria-hidden="true">→</p>${col(after)}</div>`;
     }
 
     function enchantPickOverlay() {
@@ -24753,7 +24815,7 @@
     }
 
     function fxLabPiles(name) {
-      return `<div class="foe-piles"><div class="foe-pile" aria-label="${esc(name)}の山札 6"><div class="pile-label">山札</div>${foePileFace(6, false)}</div><div class="foe-discard" aria-label="捨て札 1"><div class="pile-label">捨て札</div>${foePileFace(1, true)}</div></div>`;
+      return `<div class="foe-piles"><div class="foe-pile" aria-label="${esc(name)}の山札 6">${foePileFace(6, false)}</div><div class="foe-discard" aria-label="捨て札 1">${foePileFace(1, true)}</div></div>`;
     }
 
     function fxLabHandList() {
@@ -27064,8 +27126,7 @@
       const stack = count > 1 ? " stack" : "";
       const look = empty ? "empty" : kind === "deck" ? "back" : "back discard";
       const open = pileLook === kind;
-      /* 文字を上、カードを下（2026-11-28） */
-      return `<button type="button" class="pile${open ? " open" : ""}" data-pile="${kind}" data-action="pile-look" data-which="${kind}" aria-label="${label} ${count}枚" aria-pressed="${open ? "true" : "false"}">${overlay || ""}<div class="pile-label">${label}</div><div class="pile-card ${look}${stack}"><span class="pile-count">${count}</span></div></button>`;
+      return `<button type="button" class="pile${open ? " open" : ""}" data-pile="${kind}" data-action="pile-look" data-which="${kind}" aria-label="${label} ${count}枚" aria-pressed="${open ? "true" : "false"}">${overlay || ""}<div class="pile-card ${look}${stack}"><span class="pile-count">${count}</span></div></button>`;
     }
 
     function cardKind(card) {
@@ -28318,7 +28379,7 @@
       return `<div class="hero-hit status-ward" aria-hidden="true"><span class="halo"></span><b class="ward-word">無効</b>${motes}<span class="ward-slash"></span></div>`;
     }
 
-    function heroShoulder(vitals, hurt, pow, guard, fatal, kind, struck, poisonApply, heal, ward, sparkGold, hitPop, statusWard, doubleHit, breakWait, buff, lunge) {
+    function heroShoulder(vitals, hurt, pow, guard, fatal, kind, struck, poisonApply, heal, ward, sparkGold, hitPop, statusWard, doubleHit, breakWait, buff, lunge, buffName) {
       const poisonTick = Boolean(hurt && kind === "poison");
       const poison = poisonTick || Boolean(poisonApply);
       const blunt = Boolean(hurt && !poisonTick);
@@ -28339,7 +28400,7 @@
       const statusHtml = statusWardHtml(statusWard);
       const guarding = guard === "hold" || guard === "parry";
       const guardHtml = guarding ? holdGuard(guard === "parry") : "";
-      const buffHtml = buff ? buffFxHtml() : "";
+      const buffHtml = buff ? buffFxHtml() + (buffName ? `<span class="buff-name" aria-hidden="true">${esc(buffName)}</span>` : "") : "";
       const who = screen === "fx" ? fxLabHero() : heroItem();
       const head = Array.isArray(who.head) && who.head.length >= 2 ? who.head : ["52.7%", "6.8%"];
       const body = Array.isArray(who.body) && who.body.length >= 2 ? who.body : ["48.3%", "35.3%"];
@@ -28603,7 +28664,7 @@
       const dumped = foeDiscard.length;
       const deckOpen = pileLook === "foe-deck";
       const dumpOpen = pileLook === "foe-discard";
-      return `<div class="foe-piles"><button type="button" class="foe-pile${deckOpen ? " open" : ""}" data-action="pile-look" data-which="foe-deck" aria-label="${esc(enemy.name)}の山札 ${left}枚" aria-pressed="${deckOpen ? "true" : "false"}"><div class="pile-label">山札</div>${foePileFace(left, false)}</button><button type="button" class="foe-discard${dumpOpen ? " open" : ""}" data-action="pile-look" data-which="foe-discard" aria-label="${esc(enemy.name)}の捨て札 ${dumped}枚" aria-pressed="${dumpOpen ? "true" : "false"}"><div class="pile-label">捨て札</div>${foePileFace(dumped, true)}</button></div>`;
+      return `<div class="foe-piles"><button type="button" class="foe-pile${deckOpen ? " open" : ""}" data-action="pile-look" data-which="foe-deck" aria-label="${esc(enemy.name)}の山札 ${left}枚" aria-pressed="${deckOpen ? "true" : "false"}">${foePileFace(left, false)}</button><button type="button" class="foe-discard${dumpOpen ? " open" : ""}" data-action="pile-look" data-which="foe-discard" aria-label="${esc(enemy.name)}の捨て札 ${dumped}枚" aria-pressed="${dumpOpen ? "true" : "false"}">${foePileFace(dumped, true)}</button></div>`;
     }
 
     function pileLookCards(which) {
@@ -31304,7 +31365,8 @@
 
       const slashNow = fxSlash && !(fxHit && fxHit.side === "enemy" && fxHit.kind === "poison");
       const slashesNow = fxSlashes;
-      const lungeNow = slashNow ? fxLunge : 0;
+      const lungeNow = fxLunge;
+      const foeLungeNow = fxFoeLunge;
       const foeHitsNow = fxFoeHits;
       const hurtNow = fxHurt;
       const struckNow = fxStruck;
@@ -31329,6 +31391,10 @@
       const foeHealNow = fxFoeHeal;
       const buffNow = fxBuff;
       const foeBuffNow = fxFoeBuff;
+      const buffNameNow = buffNow ? fxBuffName : "";
+      const foeBuffNameNow = foeBuffNow ? fxFoeBuffName : "";
+      fxBuffName = "";
+      fxFoeBuffName = "";
       const hitNow = fxHit;
       const poisonPlayerNow = fxPoisonApply.player;
       const poisonEnemyNow = fxPoisonApply.enemy;
@@ -31360,6 +31426,7 @@
       fxSlash = false;
       fxSlashes = [];
       fxLunge = 0;
+      fxFoeLunge = 0;
       fxFoeHits = [];
       fxHurt = false;
       fxFatal = false;
@@ -31419,14 +31486,14 @@
                 ${pileMarkup("deck", deck.length)}
                 ${pileMarkup("discard", discard.length)}
               </div>
-              ${heroShoulder("", Boolean(hurtNow && hitNow && hitNow.side === "player"), hitPow, guardNow, fatalNow, hitNow && hitNow.kind, struckNow, poisonPlayerNow, healNow, shieldPlayerNow, parryPlayerNow, playerPop, statusWardNow, playerBig, breakPlayerNow, buffNow, lungeNow)}
+              ${heroShoulder("", Boolean(hurtNow && hitNow && hitNow.side === "player"), hitPow, guardNow, fatalNow, hitNow && hitNow.kind, struckNow, poisonPlayerNow, healNow, shieldPlayerNow, parryPlayerNow, playerPop, statusWardNow, playerBig, breakPlayerNow, buffNow, lungeNow, buffNameNow)}
             </div>
             <div class="duel-mid">
               ${note ? `<p class="field-note${noManaNow ? " warn" : ""}">${esc(note)}</p>` : ""}
               ${useZoneMarkup()}
             </div>
             <div class="duel-side foe">
-              <div class="enemy-main${floorCall || encounter ? " staged" : ""}${fatalNow ? " fatal" : ""}" data-size="${foeSize()}" style="${foeInkVars()}"${floorCall || encounter ? "" : ` data-action="foe-deck" aria-label="${esc(enemy.name)}のデータを見る"`}>
+              <div class="enemy-main${floorCall || encounter ? " staged" : ""}${fatalNow ? " fatal" : ""}${foeLungeNow && !fatalNow ? " lunge" : ""}" data-size="${foeSize()}" style="${foeInkVars()}${foeLungeNow && !fatalNow ? `;--lunges:${foeLungeNow}` : ""}"${floorCall || encounter ? "" : ` data-action="foe-deck" aria-label="${esc(enemy.name)}のデータを見る"`}>
               <div class="foe-body">
               ${doomClockHtml()}
               <div class="sprite${slashNow ? " slash" : ""}${(foeKind === "poison" || poisonEnemyNow) ? " poison" : ""}${shieldEnemyNow ? " ward" : ""}${parryEnemyNow || parryEnemyHoldNow ? " spark-gold" : ""}${parryEnemyHoldNow ? " parry-hold" : ""}${foeBuffNow ? " anger" : ""}${foeHealNow ? " healed" : ""}" aria-hidden="true" style="--hits:${Math.max(1, slashesNow.length)}">
@@ -31438,6 +31505,7 @@
                 ${shieldEnemyNow ? wardFxHtml(false) : ""}
                 ${parryEnemyNow || parryEnemyHoldNow ? wardFxHtml(true) : ""}
                 ${foeBuffNow ? angerFxHtml() : ""}
+                ${foeBuffNow && foeBuffNameNow ? `<span class="buff-name" aria-hidden="true">${esc(foeBuffNameNow)}</span>` : ""}
               </div>
               </div>
               </div>
