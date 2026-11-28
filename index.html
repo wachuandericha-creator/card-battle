@@ -9,6 +9,9 @@
   <style>
     :root {
       --hand-scale: 0.64;
+      /* 手札は、いまの大きさの0.8倍で置く。ホバーで、いまの大きさまで広がる */
+      --hand-k: 0.8;
+      --hand-pop: 1.25;
       --card-ratio: 3 / 4;
       --edge-clear: 0px;
       --bg: #0a0908;
@@ -3258,9 +3261,9 @@
     }
     .enchant-pick:not(.smith-fuse) .enchant-body {
       flex: 1 1 auto;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 42%);
       grid-template-rows: minmax(0, 1fr);
-      align-items: start;
+      align-items: stretch;
       min-height: 0;
       overflow: hidden;
     }
@@ -3294,14 +3297,14 @@
       gap: 6px;
     }
     .enchant-pick:not(.smith-fuse) .enchant-compare {
-      width: 280px;
-      height: auto;
+      width: 100%;
+      height: 100%;
       min-height: 0;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      align-content: start;
+      align-items: stretch;
+      justify-content: stretch;
       gap: 8px;
     }
     .enchant-pick .compare-arrow {
@@ -3341,6 +3344,8 @@
       align-items: center;
       gap: 8px;
       width: 100%;
+      flex: 1 1 0;
+      min-height: 0;
     }
     .enchant-pick:not(.smith-fuse) .compare-label {
       margin: 0;
@@ -3352,11 +3357,15 @@
       white-space: nowrap;
     }
     .enchant-pick:not(.smith-fuse) .compare-slot {
-      flex: 0 0 auto;
-      width: 100%;
-      height: auto;
+      flex: 1 1 auto;
+      width: auto;
+      max-width: 100%;
+      height: 100%;
       min-height: 0;
       padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .enchant-pick .compare-face {
       flex: 0 0 auto;
@@ -3367,14 +3376,16 @@
       justify-content: center;
     }
     .enchant-pick:not(.smith-fuse) .compare-face {
-      flex: 0 0 auto;
-      width: 250px;
-      height: auto;
+      flex: 1 1 auto;
+      width: auto;
+      height: 100%;
       min-height: 0;
     }
     .enchant-pick:not(.smith-fuse) .compare-well {
-      width: 250px;
-      height: calc(250px * 4 / 3);
+      width: auto;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
       aspect-ratio: 3 / 4;
       background: #14110e;
       border-radius: 10px;
@@ -3492,11 +3503,25 @@
       border: 0;
       border-radius: 0;
       background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: auto;
     }
     .enchant-pick .enchant-card .card.preview {
       width: 148px;
       max-width: none;
       height: auto;
+    }
+    .enchant-pick .enchant-word {
+      margin: 6px 0 0;
+      width: 148px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: 0.04em;
+      color: #e6d2ff;
     }
     /* バンデット・ドロー／無限の書架：カード報酬と同じ大きさ＋裏側から飛び出す */
     .loot-copy.shelf-draw .deck-cards {
@@ -4659,7 +4684,7 @@
     .sprite.buff img,
     .hero-shoulder.buff .hero-fig {
       transform-origin: center bottom;
-      animation: buff-glow 0.9s ease-in-out both;
+      animation: buff-glow 0.9s ease-in-out var(--buff-delay, 0s) both;
     }
     @keyframes buff-glow {
       0% { transform: scale(1); filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.5)); }
@@ -4687,12 +4712,13 @@
       clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
       filter: drop-shadow(0 0 8px rgba(255, 210, 80, 0.95));
       animation: buff-spark 0.9s ease-out both;
+      animation-delay: var(--buff-delay, 0s);
     }
     .buff-flare b:nth-child(1) { --bx: -70px; --by: -86px; }
-    .buff-flare b:nth-child(2) { --bx: 78px; --by: -64px; animation-delay: 0.06s; }
-    .buff-flare b:nth-child(3) { --bx: -88px; --by: 24px; animation-delay: 0.1s; }
-    .buff-flare b:nth-child(4) { --bx: 64px; --by: 48px; animation-delay: 0.04s; }
-    .buff-flare b:nth-child(5) { --bx: 8px; --by: -110px; animation-delay: 0.12s; }
+    .buff-flare b:nth-child(2) { --bx: 78px; --by: -64px; animation-delay: calc(var(--buff-delay, 0s) + 0.06s); }
+    .buff-flare b:nth-child(3) { --bx: -88px; --by: 24px; animation-delay: calc(var(--buff-delay, 0s) + 0.1s); }
+    .buff-flare b:nth-child(4) { --bx: 64px; --by: 48px; animation-delay: calc(var(--buff-delay, 0s) + 0.04s); }
+    .buff-flare b:nth-child(5) { --bx: 8px; --by: -110px; animation-delay: calc(var(--buff-delay, 0s) + 0.12s); }
     @keyframes buff-spark {
       0% { opacity: 0; transform: translate(0, 0) scale(0.3); }
       24% { opacity: 1; transform: translate(calc(var(--bx) * 0.45), calc(var(--by) * 0.45)) scale(1.15); }
@@ -4707,7 +4733,7 @@
       background:
         radial-gradient(ellipse at 50% 58%, rgba(255, 80, 40, 0.2) 0%, rgba(255, 24, 12, 0.78) 46%, rgba(120, 0, 0, 0.28) 70%, transparent 80%);
       filter: blur(7px);
-      animation: anger-aura 1.15s ease-out both;
+      animation: anger-aura 1.15s ease-out var(--buff-delay, 0s) both;
     }
     .sprite.anger img { position: relative; z-index: 1; }
     @keyframes anger-aura {
@@ -5507,7 +5533,7 @@
       /* 手札カード列を戦闘の中心に合わせるため、マナは重ね置き（2026-11-28） */
       position: absolute;
       left: 8px;
-      top: 4px;
+      top: 6px;
       z-index: 2;
       flex: 0 0 auto;
       display: flex;
@@ -5700,7 +5726,7 @@
       overflow-y: auto;
       scrollbar-gutter: stable;
       overflow-wrap: anywhere;
-      margin: 14px 2px 14px 0;
+      margin: 28px 2px 28px 0;
       padding: 0 22px 0;
       border-radius: 0;
       border-style: solid;
@@ -6552,7 +6578,7 @@
       transition: transform 0.15s ease;
     }
     .hand .card {
-      height: var(--hand-card-h, 100%);
+      height: calc(var(--hand-card-h, 100%) * var(--hand-k, 1));
       max-height: 100%;
       width: auto;
       max-width: none;
@@ -6584,7 +6610,7 @@
           calc(var(--drop, 0px) - cos(var(--fan, 0deg)) * var(--hand-lift))
         )
         rotate(var(--fan, 0deg))
-        scale(1.14);
+        scale(var(--hand-pop, 1.25));
       box-shadow:
         inset 0 0 0 3px #1c1814,
         inset 0 0 0 5px var(--genre-line, #c8b48a),
@@ -7009,6 +7035,7 @@
     .card .text .hint[data-word="炎上"] { color: #c0392b; }
     .card .text .hint[data-word="クリティカル"] { color: #d35400; }
     .card .text .hint[data-word="パリィ"] { color: #2f6fbe; }
+    .card .text .hint[data-word="集中"] { color: #c9a24a; }
     .card .text .hint[data-word="トゲ"] { color: #4f7a3a; }
     .card .text .hint[data-word="クイック"],
     .card .text .hint[data-word="キープ"],
@@ -11303,10 +11330,10 @@
       position: absolute;
       z-index: 2;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
       justify-content: center;
-      gap: 22px;
+      gap: 48px;
       pointer-events: none;
       opacity: 0;
       overflow: hidden;
@@ -13022,6 +13049,21 @@
       52% { transform: translateX(-5px); }
       100% { transform: none; }
     }
+    /* 処理で敵に当てたとき、味方は右へ一歩踏み込む */
+    @keyframes hero-lunge {
+      0% { transform: translateX(0) rotate(0deg); }
+      28% { transform: translateX(64px) rotate(-3.5deg); }
+      50% { transform: translateX(14px) rotate(-1deg); }
+      100% { transform: translateX(0) rotate(0deg); }
+    }
+    .hero-shoulder.lunge .hero-body {
+      transform-origin: 20% 92%;
+      animation: hero-lunge 0.34s cubic-bezier(0.15, 0.7, 0.2, 1);
+      animation-iteration-count: var(--lunges, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-shoulder.lunge .hero-body { animation: none; }
+    }
     @keyframes hero-recoil-double {
       0% { transform: none; }
       7% { transform: translateX(-14px) rotate(-3deg); }
@@ -13412,7 +13454,7 @@
       to { transform: rotate(6deg); }
     }
     @media (max-width: 720px) {
-      html:not(.stage-fit) .hand .card { height: 100%; }
+      html:not(.stage-fit) .hand .card { height: calc(100% * var(--hand-k, 1)); }
       html:not(.stage-fit) .sprite { width: 100%; height: 100%; }
       html:not(.stage-fit) .sprite .eye { top: 30px; width: 13px; height: 13px; }
       html:not(.stage-fit) .sprite .eye.l { left: 28px; }
@@ -13900,7 +13942,9 @@
     @media (prefers-reduced-motion: reduce) {
       .reward-pick.reward-foe .card.preview::before { animation: none; }
     }
-</style>
+    /* スマホは今までの大きさのまま */
+    html.phone { --hand-k: 1; --hand-pop: 1.14; }
+  </style>
 </head>
 <body>
   <div id="game"></div>
@@ -14608,6 +14652,13 @@
         const mark = document.createElement("div");
         mark.className = "scene-floor";
         const placed = place(mark, box);
+        const glyph = document.createElement("b");
+        glyph.innerHTML = floorGlyph(floor);
+        const size = placed
+          ? Math.max(64, Math.round(Math.min(placed.w * 0.24, placed.h * 0.34)))
+          : 160;
+        glyph.style.fontSize = `${size}px`;
+        mark.appendChild(glyph);
         const road = opt && opt.road;
         if (road && (road.src || road.label)) {
           const side = document.createElement("div");
@@ -14627,13 +14678,6 @@
           }
           mark.appendChild(side);
         }
-        const glyph = document.createElement("b");
-        glyph.innerHTML = floorGlyph(floor);
-        const size = placed
-          ? Math.max(64, Math.round(Math.min(placed.w * 0.24, placed.h * 0.34)))
-          : 160;
-        glyph.style.fontSize = `${size}px`;
-        mark.appendChild(glyph);
         veil.appendChild(mark);
       }
       mountFloat(veil);
@@ -14828,6 +14872,7 @@
     let hpStamp = 0;
     let fxSlash = false;
     let fxSlashes = [];
+    let fxLunge = 0;
     let slashSeq = 0;
     let fxFoeHits = [];
     let fxHurt = false;
@@ -14922,10 +14967,12 @@
     let floorGift = null;
     let searchPicks = [];
     let blessPicks = [];
+    let blessGearStripped = false;
     let trainPicks = [];
     let blessEnchantAt = -1;
     let blessCardName = "";
     let enchantPop = "";
+    let darkEnchantPreview = {};
     let floorHp = 30;
     let runBonus = { hp: 0, spd: 0, mana: 0, play: 0, fx: {} };
     let runEntrance = false;
@@ -15448,8 +15495,6 @@
       if (poison) parts.push(statusChip("poison", "毒", poison, POISON_NOTE, freshKind === "poison"));
       const burn = burnStacks(target);
       if (burn) parts.push(statusChip("burn", "炎上", burn, BURN_NOTE));
-      const parry = parryCount(target);
-      if (parry) parts.push(statusChip("parry", "パリィ", parry > 1 ? parry : 0, PARRY_NOTE));
       const thorns = thornCount(target);
       if (thorns) parts.push(statusChip("thorns", "トゲ", thorns > 1 ? thorns : 0, THORN_NOTE));
       if (target.focus) parts.push(statusChip("focus", "集中", target.focus, FOCUS_NOTE));
@@ -15738,19 +15783,13 @@
     const LOOT_LOW_RATE = 0.7;
     const EXTRA_ITEM_NAMES = ["ベッド", "ホテル", "鉄壁の霊薬", "解毒のハーブ", "万能薬", "煙玉", "不死鳥の羽根", "火炎瓶", "猛毒の瓶", "雷の巻物", "呪いの人形", "魔力の小瓶", "疾風の羽根", "闘神の秘薬", "時の砂時計", "鏡の破片", "錬金術の壺", "変化の巻物", "礼拝堂"];
     const FIND_ITEM_NAMES = EXTRA_ITEM_NAMES;
-    const BLESS_KINDS = [
-      { id: "gear", stars: 3 },
-      { id: "enchant", stars: 3 },
-      { id: "spd", stars: 3 },
-      { id: "play", stars: 3 },
-    ];
-    // 入口の祝福だけに足す新しい14種。すべて★3、絵なし。選ぶと runBonus.fx に積む（途中の祝福には出ない）
+    // 祝福に出るのはこの14種だけ。装備・エンチャント・革靴・皮の手袋は出さない。
     const BLESS_NEW = [
       { id: "godAtk", name: "戦神の加護", body: "ATK+2" },
-      { id: "godDef", name: "守護神の加護", body: "毎戦闘、敵の攻撃から受けるダメージ-2（最低0。毒と悪魔化の自傷は対象外）" },
-      { id: "ironBless", name: "鉄壁の加護", body: "毎戦闘の1・2ターン目の開始時、ブロック8" },
-      { id: "galeBless", name: "部族の羽飾り", image: "reward-tribal-feather.jpg?v=1", body: "毎戦闘の1・2ターン目、SPD+2" },
-      { id: "magicBless", name: "闇魔導の勾玉", image: "reward-dark-magatama.jpg?v=1", body: "毎戦闘の1ターン目、マナ+1\nSPD+1" },
+      { id: "godDef", name: "守護神の加護", body: "敵の攻撃から受けるダメージ-2" },
+      { id: "ironBless", name: "鉄壁の加護", body: "1・2ターン目の開始時、ブロック8" },
+      { id: "galeBless", name: "部族の羽飾り", image: "reward-tribal-feather.jpg?v=1", body: "1・2ターン目の開始時、SPD+2" },
+      { id: "magicBless", name: "闇魔導の勾玉", image: "reward-dark-magatama.jpg?v=1", body: "戦闘開始時、マナ+1\nSPD+1" },
       { id: "rookieBless", name: "基本の極意", image: "reward-rookie-bless.jpg?v=1", body: "初期デッキのカードのダメージとブロックが+3される" },
       { id: "masterPick", name: "熟練の極意", body: "初期デッキのカードを\n１枚選んでマスターする" },
       { id: "mirrorBless", name: "双子の鏡", body: "入手時、デッキの好きなカードを1枚コピーしてデッキに加える" },
@@ -16423,7 +16462,7 @@
       { id: "long-sword", name: "ロングソード", slot: "sword", stars: 1, atk: 2, effect: "★　ATK+2", image: "gear-long-sword.jpg?v=5" },
       { id: "poison-sword", name: "ポイズンソード", slot: "sword", stars: 3, atk: 1, poisonHit: 1, effect: "★★★　ATK+1。アタックカードでダメージを与えるたび毒+1（敵のシールドでも毒は入る）", image: "gear-poison-sword.jpg?v=8" },
       { id: "excalibur", name: "大天使の剣", slot: "sword", stars: 3, atk: 5, ignoreTrait: true, effect: "★★★　ATK+5。相手の特性を無視してダメージを与える", image: "gear-excalibur.jpg?v=8" },
-      { id: "hunter-dagger", name: "狩人の短剣", slot: "sword", stars: 1, atk: 1, openingDraw: 1, effect: "★　ATK+1。1ターン目、SPD+1", image: "gear-hunter-dagger.jpg?v=1" },
+      { id: "hunter-dagger", name: "狩人の短剣", slot: "sword", stars: 1, atk: 1, openingDraw: 1, effect: "★　ATK+1。戦闘開始時、SPD+1", image: "gear-hunter-dagger.jpg?v=1" },
       { id: "rapier", name: "レイピア", slot: "sword", stars: 1, atk: 1, firstAttack: 3, effect: "★　ATK+1。毎ターン、最初に使うアタックのダメージ+3", image: "gear-rapier.jpg?v=1" },
       { id: "vamp-sword", name: "吸血の剣", slot: "sword", stars: 2, atk: 3, vampHeal: 6, effect: "★★　ATK+3。敵を倒したとき、HPを6回復", image: "gear-vamp-sword.jpg?v=2" },
       { id: "gale-sword", name: "疾風の剣", slot: "sword", stars: 2, atk: 2, gale: true, effect: "★★　ATK+2。1ターンにアタックを3枚使うと、次のターンSPD+1", image: "gear-gale-sword.jpg?v=1" },
@@ -16467,22 +16506,22 @@
     ];
     // 汎用の戦利品。1点もの。強敵は必ず、探索からも、未入手だけ出す。所持の上限は無い。絵は loot-{id}.jpg。
     const LOOT_RELICS = [
-      ["whetstone", "戦士の砥石", 1, "1ターン目 ATK+1", "openAtk"],
+      ["whetstone", "戦士の砥石", 1, "戦闘開始時、ATK+1", "openAtk"],
       ["guard-charm", "堅そうな岩", 1, "DEF+1", "openDef"],
-      ["travel-cloak", "旅人のマント", 1, "1ターン目、ブロック8を得る。", "openBlock"],
-      ["duel-bell", "決闘の鐘", 1, "各戦闘の1ターン目、最初のアタックダメージ+5。", "bell"],
-      ["swift-boots", "俊足のブーツ", 2, "1ターン目、SPD+2。", "openDraw"],
-      ["old-watch", "古びた懐中時計", 2, "各戦闘の1ターン目だけ、マナ+1。", "clock"],
-      ["war-horn", "指揮官の角笛", 3, "1ターン目 ATK+2、DEF+2", "horn"],
+      ["travel-cloak", "旅人のマント", 1, "戦闘開始時、ブロック8を得る。", "openBlock"],
+      ["duel-bell", "決闘の鐘", 1, "戦闘開始時、最初のアタックダメージ+5。", "bell"],
+      ["swift-boots", "俊足のブーツ", 2, "戦闘開始時、SPD+2。", "openDraw"],
+      ["old-watch", "古びた懐中時計", 2, "戦闘開始時、マナ+1。", "clock"],
+      ["war-horn", "指揮官の角笛", 3, "戦闘開始時、ATK+2、DEF+2", "horn"],
       ["small-hourglass", "小さな砂時計", 1, "ターン終了時、未使用のマナがあるとブロック6を得る。", "hourglass"],
-      ["tailwind", "追い風の羽", 2, "2ターン目、SPD+2。", "feather"],
-      ["mana-shard", "魔力の欠片", 2, "3・6・9ターン目開始時、マナ+1。", "shard"],
-      ["wisdom-pen", "知恵の羽根ペン", 2, "3・6・9ターン目、SPD+2。", "pen"],
+      ["tailwind", "追い風の羽", 2, "2ターン目の開始時、SPD+2。", "feather"],
+      ["mana-shard", "魔力の欠片", 2, "3・6・9ターン目の開始時、マナ+1。", "shard"],
+      ["wisdom-pen", "知恵の羽根ペン", 2, "3・6・9ターン目の開始時、SPD+2。", "pen"],
       ["tactician", "戦術家の眼鏡", 2, "ターン終了時、手札が3枚以上残っていたら次のターンのSPD+1。", "glasses"],
-      ["old-flag", "古戦場の旗", 3, "4ターン目開始時、この戦闘中ATK+3、DEF+3。", "flag"],
+      ["old-flag", "古戦場の旗", 3, "4ターン目の開始時、この戦闘中ATK+3、DEF+3。", "flag"],
       ["book-all", "万物の書", 3, "毎ターン、最初に使うカードのコストが0になる。", "tome"],
-      ["poison-vial", "毒塗りの小瓶", 1, "1ターン目、毒+3", "openPoison"],
-      ["flint", "火打ち石", 1, "1ターン目、炎上+3", "openBurn"],
+      ["poison-vial", "毒塗りの小瓶", 1, "戦闘開始時、毒+3", "openPoison"],
+      ["flint", "火打ち石", 1, "戦闘開始時、炎上+3", "openBurn"],
       ["iron-ball", "重い鉄球", 2, "1ターンに1枚もアタックを使わなかった場合、次のターン最初のアタックダメージ+5。", "iron"],
       ["combo-mark", "連撃の証", 2, "1ターンにカードを4枚使用した時、相手に6ダメージを与える。", "combo"],
       ["heavy-belt", "重戦士のベルト", 2, "コスト2以上のカードを使うたび、相手に5ダメージを与える。", "belt"],
@@ -16491,7 +16530,7 @@
       ["siege-hammer", "破城の槌", 3, "ブロックを持っている敵に与えるダメージ+4。", "hammer"],
       ["heal-herb", "癒やしの薬草", 1, "戦闘終了時、自分のHPを4回復する。", "herb"],
       ["life-seed", "生命の種", 1, "入手時、最大HP+10。現在HPも10回復。", "seed"],
-      ["spike-armor", "スパイクアーマー", 1, "トゲ+3", "spike"],
+      ["spike-armor", "スパイクアーマー", 1, "戦闘開始時、トゲ+3", "spike"],
       ["blood-bandage", "血塗られた包帯", 1, "各戦闘中、初めてHPダメージを受けた時、ブロック10を得る。", "bandage"],
       ["vamp-fang", "吸血の牙", 2, "強敵またはボスを倒した時、自分のHPを20回復する。", "fang"],
       ["train-weight", "鍛錬の重り", 2, "戦闘勝利時の最大HP上昇量がさらに+1される。", "weight"],
@@ -16528,7 +16567,7 @@
       "power-bracelet": "ATK+2",
       "guard-bracelet": "DEF+2",
       "reuse-bracelet": "未使用マナを次のターンに持ち越す",
-      "hunter-dagger": "ATK+1\n1ターン目、SPD+1",
+      "hunter-dagger": "ATK+1\n戦闘開始時、SPD+1",
       "rapier": "ATK+1\n毎ターン、最初のアタックのダメージ+3",
       "vamp-sword": "ATK+3\n敵を倒したとき、HPを6回復",
       "gale-sword": "ATK+2\nアタックを3枚使うと、次のターンSPD+1",
@@ -16552,7 +16591,7 @@
       "chain-bracelet": "1枠目と2枠目が同じカードなら、2枚目は3倍",
       "dual-bracelet": "剣2枠か盾2枠\nこの腕輪は外せない",
       "solo-ring": "腕輪がこれだけのとき、マナ+1",
-      "whetstone": "1ターン目\nATK+1",
+      "whetstone": "戦闘開始時\nATK+1",
       "minotaur-horn": "自分のHPが50%以下の時、SPD+1",
       "death-scale": "カウントダウンの初期値を-1（最低1）",
       "hades-heart": "攻略中1度、HP0で最大HPの半分で復活。その戦闘ATK+3 DEF+3",
@@ -17302,7 +17341,11 @@
         return { show: true, text: t, extra: t ? "" : "empty-trait" };
       }
       if (boon) {
-        const t = gearTraitOneLine(o.body ?? "");
+        const raw = String(o.body ?? "");
+        // 改行ありの祝福（勾玉など）は2行のまま。無いときだけ1行に整える
+        const t = raw.includes("\n")
+          ? raw.replace(/\r\n?/g, "\n").split(/\n+/).map((line) => line.trim()).filter(Boolean).join("\n")
+          : gearTraitOneLine(raw);
         return { show: !!t, text: t, extra: "" };
       }
       if (item) {
@@ -17873,7 +17916,7 @@
       if (target === enemy && enemy.spiteOn) {
         enemy.spite = Math.max(0, Number(enemy.spite) || 0) + 1;
         syncEnemyAtk();
-        fxFoeBuff = true;
+        // 殴られるたびに出る強化なので、赤いオーラは出さない（怒りと混ざって見えるため）
         log(`${enemy.name}の弱者の意地。ATK${signed(enemy.atk)}。`);
         return;
       }
@@ -18300,6 +18343,7 @@
       fxSlash = true;
       fxSlashes.push(slashSeq % 3);
       slashSeq += 1;
+      if (phase === "resolve") fxLunge += 1;
     }
 
     function poisonSentence(name, raw, reduced, result) {
@@ -21236,7 +21280,7 @@
             const slashCount = fxSlashes.length;
             const poisonWait = (fxPoisonApply.player || fxPoisonApply.enemy) ? 1500 : 0;
             const shieldBreak = fxBreakPlayer || fxBreakEnemy;
-            const buffWait = fxBuff ? 1100 : 0;
+            const buffWait = fxBuff ? 1500 : 0;
             const parryWait = fxParryEnemy || fxParryEnemyHold ? 1450 : 0;
             render();
             const wait = Math.max(720 + Math.max(0, slashCount - 1) * 340, drainMs(), playerNumber ? 1850 : 0, guardKind === "hold" || guardKind === "parry" ? 1750 : 0, poisonWait, shieldBreak ? 1800 : 0, buffWait, parryWait);
@@ -21323,7 +21367,7 @@
                 const poisonWait = (fxPoisonApply.player || fxPoisonApply.enemy) ? 1500 : 0;
                 const shieldBreak = fxBreakPlayer || fxBreakEnemy;
                 const statusWardWait = fxStatusWard.length ? 1100 : 0;
-                const buffWait = fxFoeBuff ? 1100 : 0;
+                const buffWait = fxFoeBuff ? 1500 : 0;
                 const parryWait = fxParryEnemy || fxParryEnemyHold ? 1450 : 0;
                 render();
                 const wait = Math.max(1400 + Math.max(0, slashCount - 1) * 340, drainMs(), playerNumber ? 1850 : 0, guardKind === "hold" || guardKind === "parry" ? 1750 : 0, poisonWait, shieldBreak ? 1800 : 0, statusWardWait, buffWait, parryWait);
@@ -21351,7 +21395,7 @@
         const poisonWait = (fxPoisonApply.player || fxPoisonApply.enemy) ? 1500 : 0;
         const shieldBreak = fxBreakPlayer || fxBreakEnemy;
         const statusWardWait = fxStatusWard.length ? 1100 : 0;
-        const buffWait = fxFoeBuff ? 1100 : 0;
+        const buffWait = fxFoeBuff ? 1500 : 0;
         const parryWait = fxParryEnemy || fxParryEnemyHold ? 1450 : 0;
         render();
         const wait = Math.max(1400 + Math.max(0, slashCount - 1) * 340, drainMs(), playerNumber ? 1850 : 0, guardKind === "hold" || guardKind === "parry" ? 1750 : 0, poisonWait, shieldBreak ? 1800 : 0, statusWardWait, buffWait, parryWait);
@@ -21364,7 +21408,7 @@
       const slashCount = fxSlashes.length;
       const poisonWait = (fxPoisonApply.player || fxPoisonApply.enemy) ? 1500 : 0;
       const shieldBreak = fxBreakPlayer || fxBreakEnemy;
-      const buffWait = fxBuff ? 1100 : 0;
+      const buffWait = fxBuff ? 1500 : 0;
       const parryWait = fxParryEnemy || fxParryEnemyHold ? 1450 : 0;
       render();
       const wait = Math.max(720 + Math.max(0, slashCount - 1) * 340, drainMs(), playerNumber ? 1850 : 0, guardKind === "hold" || guardKind === "parry" ? 1750 : 0, poisonWait, shieldBreak ? 1800 : 0, buffWait, parryWait);
@@ -22350,7 +22394,8 @@
         if (player.surgeLeft == null) player.surgeLeft = 0;
         syncEnergyTotal();
         player.burn = burnStacks(player);
-        player.focus = 0;
+        player.focus = Math.max(0, Number(player.focus) || 0);
+        player.focusOnParry = Math.max(0, Number(player.focusOnParry) || 0);
         player.parry = player.parry === true ? 1 : Math.max(0, Number(player.parry) || 0);
         player.thorns = Math.max(0, Number(player.thorns) || 0);
         player.atkMod = Number(player.atkMod) || 0;
@@ -22558,6 +22603,10 @@
       settleKeptHand();
       saveNote = "";
       bindShown();
+      if (blessGearStripped) {
+        blessGearStripped = false;
+        persistSave(true);
+      }
       if (enemy && resumeScreen === "battle") beginBugFight(true);
     }
 
@@ -22770,6 +22819,21 @@
       return list;
     }
 
+    function resetDarkEnchantPreview() {
+      darkEnchantPreview = {};
+    }
+
+    function peekDarkWord(card) {
+      if (!card || !card.name) return "";
+      const cached = darkEnchantPreview[card.name];
+      const choices = darkKeywordChoices(card);
+      if (cached && choices.indexOf(cached) >= 0) return cached;
+      if (!choices.length) return "";
+      const id = shuffle(choices)[0];
+      darkEnchantPreview[card.name] = id;
+      return id;
+    }
+
     function applyDarkWord(card, id) {
       if (!card || !id) return;
       if (id === "quick") card.quick = true;
@@ -22814,7 +22878,8 @@
         const raw = deckCore().find((card) => card && card.name === name) || {};
         const choices = darkKeywordChoices(raw);
         if (!choices.length) return "";
-        const id = shuffle(choices)[0];
+        let id = darkEnchantPreview[name];
+        if (!id || choices.indexOf(id) < 0) id = shuffle(choices)[0];
         runEnchantWords[name] = id;
         word = darkWordLabel(id);
       }
@@ -22848,25 +22913,51 @@
       return "";
     }
 
+    function blessPool() {
+      return BLESS_NEW.map((row) => ({ id: row.id, stars: 3 }));
+    }
+
+    function blessPickOf(entry) {
+      const kind = entry && entry.id;
+      if (!kind || kind === "gear") return null;
+      if (blessNewDef(kind)) return { kind, label: blessNewDef(kind).name };
+      if (kind === "maxhp") return { kind, label: "最大HP" };
+      if (kind === "spd") return { kind, label: "SPD" };
+      if (kind === "play") return { kind, label: "皮の手袋" };
+      if (kind === "loot") return { kind, gear: rollBlessLoot(), label: "戦利品" };
+      if (kind === "card") return { kind: "card", card: rollBlessCard(), label: "カード" };
+      if (kind === "enchant") {
+        const elem = rollBlessEnchantElem();
+        if (!elem) return null;
+        return { kind, elem, label: enchantFace(elem).name };
+      }
+      return null;
+    }
+
     function rollBlessPicks() {
       const picks = [];
-      const entrance = route[0] === "出来事:祝福" && floorNo() === 0;
-      const pool = entrance ? BLESS_KINDS.concat(BLESS_NEW.map((row) => ({ id: row.id, stars: 3 }))) : BLESS_KINDS;
-      for (const entry of shuffle(pool).slice(0, 3)) {
-        const kind = entry.id;
-        if (blessNewDef(kind)) picks.push({ kind, label: blessNewDef(kind).name });
-        else if (kind === "maxhp") picks.push({ kind, label: "最大HP" });
-        else if (kind === "spd") picks.push({ kind, label: "SPD" });
-        else if (kind === "play") picks.push({ kind, label: "皮の手袋" });
-        else if (kind === "gear") picks.push({ kind, gear: rollBlessGear(), label: "装備" });
-        else if (kind === "loot") picks.push({ kind, gear: rollBlessLoot(), label: "戦利品" });
-        else if (kind === "card") picks.push({ kind: "card", card: rollBlessCard(), label: "カード" });
-        else if (kind === "enchant") {
-          const elem = rollBlessEnchantElem();
-          if (elem) picks.push({ kind, elem, label: enchantFace(elem).name });
-        }
+      for (const entry of shuffle(blessPool()).slice(0, 3)) {
+        const pick = blessPickOf(entry);
+        if (pick) picks.push(pick);
       }
       return picks;
+    }
+
+    function withoutBlessGear(picks) {
+      const allowed = new Set(BLESS_NEW.map((row) => row.id));
+      const kept = (picks || []).filter((pick) => pick && allowed.has(pick.kind));
+      if (kept.length === (picks || []).length) return picks || [];
+      const have = new Set(kept.map((pick) => pick.kind));
+      const next = kept.slice();
+      for (const entry of shuffle(blessPool())) {
+        if (next.length >= 3) break;
+        if (have.has(entry.id)) continue;
+        const pick = blessPickOf(entry);
+        if (!pick) continue;
+        have.add(pick.kind);
+        next.push(pick);
+      }
+      return next;
     }
 
     function takeGift(pick) {
@@ -22899,6 +22990,10 @@
       return floorKind === "挑戦者に祝福を" && !(route[0] === "出来事:祝福" && floorNo() === 0);
     }
 
+    function entranceBlessNow() {
+      return route[0] === "出来事:祝福" && floorNo() === 0;
+    }
+
     function takeBless(index) {
       if (floorKind !== "挑戦者に祝福を" || floorPhase !== "bless") return;
       const pick = blessPicks[index];
@@ -22927,6 +23022,7 @@
           if (!enchantTargets(pick.elem).length) return;
           blessEnchantAt = index;
           blessCardName = "";
+          resetDarkEnchantPreview();
           enchantPop = "bless";
           render();
           return;
@@ -23035,8 +23131,12 @@
     }
 
     function previewEnchantCard(card, elem) {
-      // 前後の枠は、光のエンチャントと同じ見せ方。変わるのは宝珠の画像だけ。
-      return { ...card, enchantPreview: true, enchant: elem };
+      const next = { ...card, enchantPreview: true, enchant: elem };
+      if (elem === "dark") {
+        const id = peekDarkWord(card);
+        if (id) applyDarkWord(next, id);
+      }
+      return next;
     }
 
     function enchantCompareHtml(card, elem) {
@@ -23077,7 +23177,8 @@
       const choice = (card) => {
         const picked = pickedName === card.name ? " picked" : "";
         const action = enchantPop === "bless" ? "bless-enchant-pick" : enchantPop === "victory" ? "victory-enchant-pick" : "smith-name";
-        return `<button type="button" class="enchant-card${picked}" data-action="${action}" data-name="${esc(card.name)}"><div class="card preview ${cardKind(card)}">${cardFace(card, false)}</div></button>`;
+        const word = elem === "dark" ? `<p class="enchant-word">${esc(darkWordLabel(peekDarkWord(card)))}</p>` : "";
+        return `<button type="button" class="enchant-card${picked}" data-action="${action}" data-name="${esc(card.name)}"><div class="card preview ${cardKind(card)}">${cardFace(card, false)}</div>${word}</button>`;
       };
       const shut = blocked.map((card) => `<div class="enchant-card blocked"><div class="card preview ${cardKind(card)}">${cardFace(card, false)}</div><b class="enchant-x" aria-hidden="true">×</b></div>`).join("");
       const rows = `${cards.map(choice).join("")}${shut ? `<div class="enchant-blocked">${shut}</div>` : ""}`;
@@ -23351,9 +23452,9 @@
         floor: announce ? floorNo() : null,
         road: announce && node ? roadFace(node) : null,
         bg: "dungeon-cave.jpg?v=2",
-        // 途中の祝福：階層表示が終わってから光る（階層より先に出さない）
+        // 入口の祝福だけ、階層表示のあとに一度光る。2回目以降は光らない
         after: () => {
-          if (floorKind === "挑戦者に祝福を" && floorPhase === "bless") playBlessArrive();
+          if (floorKind === "挑戦者に祝福を" && floorPhase === "bless" && !blessMidRoad()) playBlessArrive();
         },
       });
     }
@@ -23689,7 +23790,7 @@
         blessPicks = rollBlessPicks();
         floorNote = "女神は祝福を三つ差し出した。受け取れるのは一つだけ。";
         floorPrompt = "";
-        armRare("bless");
+        if (entranceBlessNow()) armRare("bless");
       } else if (kind === "キャンプ") {
         floorKind = "休憩";
         const max = runMaxHp();
@@ -23738,7 +23839,6 @@
           blessPicks = rollBlessPicks();
           floorNote = "";
           floorPrompt = "";
-          armRare("bless");
         }
       } else if (kind === "修行") {
         floorKind = "修行";
@@ -24197,7 +24297,11 @@
       floorPhase = place.floorPhase || "show";
       floorHp = Number(place.floorHp) || floorHp;
       restHeal = !!place.restHeal;
-      if (Array.isArray(place.blessPicks)) blessPicks = place.blessPicks;
+      if (Array.isArray(place.blessPicks)) {
+        const next = withoutBlessGear(place.blessPicks);
+        blessGearStripped = next.length !== place.blessPicks.length || next.some((pick, i) => pick.kind !== place.blessPicks[i].kind);
+        blessPicks = next;
+      }
       if (Array.isArray(place.trainPicks)) trainPicks = repairOwnedList(place.trainPicks);
       blessEnchantAt = Number.isFinite(Number(place.blessEnchantAt)) ? Number(place.blessEnchantAt) : -1;
       blessCardName = place.blessCardName || "";
@@ -24930,16 +25034,7 @@
         const boss = VICTORY_EXTRA.boss[key];
         return [name, pct(road), pct(boss)];
       });
-      const blessNames = { maxhp: "最大HP+20", spd: "革靴", gear: "装備", card: "カード", enchant: "エンチャント", play: "皮の手袋", loot: "戦利品" };
-      const blessLoot = LOOT_RELICS.map((item) => item);
-      const blessGear = GEAR_ITEMS.filter((item) => (Number(item.stars) || 0) >= 2);
       const starterNames = new Set(CARD_POOL.map(([name]) => name));
-      const blessCards = Object.keys(COMMON)
-        .concat(Object.keys(WARRIOR).filter((name) => !starterNames.has(name)))
-        .filter((name) => {
-          const def = COMMON[name] || WARRIOR[name] || {};
-          return (Number(def.stars) || 1) >= 2 && !isItemCard(def);
-        });
       const rewardCards = (names, book) => names.map((name) => {
         const def = book[name] || {};
         return { name, stars: Number(def.stars) || 1 };
@@ -25025,25 +25120,10 @@
           <section class="odds-block">
             <h2>祝福</h2>
             <ul>
-              <li>入口の祝福は、下の${BLESS_KINDS.length + BLESS_NEW.length}種から、重ならない3つが出ます。同じ確率です。どれも、3枠に入る割合は${pct(3 / (BLESS_KINDS.length + BLESS_NEW.length))}です。</li>
+              <li>入口の祝福は、下の${BLESS_NEW.length}種から、重ならない3つが出ます。同じ確率です。どれも、3枠に入る割合は${pct(3 / BLESS_NEW.length)}です。</li>
               <li>祝福は入口の0層目だけです。途中の遭遇に祝福は出ません。</li>
             </ul>
-            ${oddsTable(["祝福", "3枠に入る割合（入口）"], BLESS_KINDS.map((kind) => [blessNames[kind.id], pct(3 / (BLESS_KINDS.length + BLESS_NEW.length))]).concat(BLESS_NEW.map((row) => [`${row.name}（★3・${row.body.replace(/\n/g, " ")}）`, pct(3 / (BLESS_KINDS.length + BLESS_NEW.length))])))}
-            <ul>
-              <li>エンチャントは、付けられる火・水・光・闇が同じ確率です。</li>
-              <li>選ぶと、もらったエンチャントのポップと、デッキのカードが出ます。一つ決めて決定します。</li>
-              <li>闇は、クイック、キープ、パリィ、毒、炎上、クリティカル、トゲのうち、そのカードにまだ無いものを一つ足します。毒は+3、炎上は+3、クリティカルは50%、トゲは+3です。</li>
-              <li>付けられるカードが無いときは、エンチャントは出ません。</li>
-            </ul>
-            <h3>戦利品（ボスを除く・未入手から同じ確率）</h3>
-            ${oddsTable(["戦利品", "★", "割合"], blessLoot.map((item) => [item.name, "★".repeat(item.stars), pct(1 / blessLoot.length)]))}
-            <h3>装備（★2以上・同じ確率）</h3>
-            ${oddsTable(["装備", "★", "割合"], blessGear.map((item) => [item.name, "★".repeat(item.stars), pct(1 / blessGear.length)]))}
-            <h3>カード（★2以上・同じ確率）</h3>
-            ${oddsTable(["カード", "★", "割合"], blessCards.map((name) => {
-              const def = COMMON[name] || WARRIOR[name] || {};
-              return [name, "★".repeat(Number(def.stars) || 1), pct(1 / blessCards.length)];
-            }))}
+            ${oddsTable(["祝福", "3枠に入る割合（入口）"], BLESS_NEW.map((row) => [`${row.name}（★3・${row.body.replace(/\n/g, " ")}）`, pct(3 / BLESS_NEW.length)]))}
           </section>
           <section class="odds-block">
             <h2>そのほか</h2>
@@ -27396,6 +27476,7 @@
         return text.replaceAll(word, `<span class="hint" data-word="${esc(word)}">${word}<i>${esc(note)}</i></span>`);
       };
       noteText = hintWord(noteText, "パリィ", (card.parry && card.note) ? card.note : PARRY_NOTE);
+      noteText = hintWord(noteText, "集中", FOCUS_NOTE);
       noteText = hintWord(noteText, "トゲ", THORN_NOTE);
       noteText = hintWord(noteText, "毒", POISON_NOTE);
       noteText = hintWord(noteText, "炎上", BURN_NOTE);
@@ -28237,7 +28318,7 @@
       return `<div class="hero-hit status-ward" aria-hidden="true"><span class="halo"></span><b class="ward-word">無効</b>${motes}<span class="ward-slash"></span></div>`;
     }
 
-    function heroShoulder(vitals, hurt, pow, guard, fatal, kind, struck, poisonApply, heal, ward, sparkGold, hitPop, statusWard, doubleHit, breakWait, buff) {
+    function heroShoulder(vitals, hurt, pow, guard, fatal, kind, struck, poisonApply, heal, ward, sparkGold, hitPop, statusWard, doubleHit, breakWait, buff, lunge) {
       const poisonTick = Boolean(hurt && kind === "poison");
       const poison = poisonTick || Boolean(poisonApply);
       const blunt = Boolean(hurt && !poisonTick);
@@ -28266,7 +28347,8 @@
       const spotStyle = `;--hero-head-x:${head[0]};--hero-head-y:${head[1]};--spot-head-x:${head[0]};--spot-head-y:${head[1]};--spot-body-x:${body[0]};--spot-body-y:${body[1]}${shield.length ? `;--hero-shield-x:${shield[0]};--hero-shield-y:${shield[1]}` : ""}`;
       const washStyle = `-webkit-mask-image:url('${esc(who.battle)}');mask-image:url('${esc(who.battle)}')`;
       const wash = blunt ? `<i class="hurt-wash" style="${washStyle}"></i>${twice ? `<i class="hurt-wash late" style="${washStyle}"></i>` : ""}` : "";
-      return `<div class="hero-shoulder${hurt ? " hurt" : ""}${struck && !hurt ? " struck" : ""}${poison ? " poison" : ""}${blunt ? " blunt" : ""}${twice ? " double-hit" : ""}${breakWait ? " break-wait" : ""}${showHeal ? " healed" : ""}${buff ? " buff" : ""}${statusHtml ? " status-warded" : ""}${ward || goldSpark ? " ward" : ""}${goldSpark ? " spark-gold" : ""}${guard === "hold" ? " held" : ""}${guard === "parry" ? " parry-hold" : ""}${fatal ? " fatal" : ""}">${vitals}<div class="hero-body" style="aspect-ratio:${who.battleRatio}${spotStyle}"><img class="hero-fig" src="${who.battle}" alt="${esc(who.name)}">${wash}${hit}${healHtml}${wardHtml}${statusHtml}${guardHtml}${buffHtml}${hitPop || ""}</div></div>`;
+      const lungeN = Math.max(0, Number(lunge) || 0);
+      return `<div class="hero-shoulder${hurt ? " hurt" : ""}${struck && !hurt ? " struck" : ""}${poison ? " poison" : ""}${blunt ? " blunt" : ""}${twice ? " double-hit" : ""}${breakWait ? " break-wait" : ""}${showHeal ? " healed" : ""}${buff ? " buff" : ""}${statusHtml ? " status-warded" : ""}${ward || goldSpark ? " ward" : ""}${goldSpark ? " spark-gold" : ""}${guard === "hold" ? " held" : ""}${guard === "parry" ? " parry-hold" : ""}${fatal ? " fatal" : ""}${lungeN ? " lunge" : ""}"${lungeN ? ` style="--lunges:${lungeN}"` : ""}>${vitals}<div class="hero-body" style="aspect-ratio:${who.battleRatio}${spotStyle}"><img class="hero-fig" src="${who.battle}" alt="${esc(who.name)}">${wash}${hit}${healHtml}${wardHtml}${statusHtml}${guardHtml}${buffHtml}${hitPop || ""}</div></div>`;
     }
 
     function startHeroIdle() {
@@ -28646,6 +28728,8 @@
       if (!stripped) {
         fillItemFlags(card, known);
         if (!card.quick && known.quick) card.quick = true;
+        if (!card.focusOnParry && known.focusOnParry) card.focusOnParry = known.focusOnParry;
+        if (!card.foeFocus && known.foeFocus) card.foeFocus = known.foeFocus;
         if (!basicCardName(name)) {
           if ((card.stars == null || card.stars === "" || Number(card.stars) === 0) && known.stars) card.stars = known.stars;
           if (!card.kind && known.kind) card.kind = known.kind;
@@ -28707,6 +28791,8 @@
       if (card.finisher) next.finisher = true;
       if (card.knife) next.knife = true;
       if (card.parryAdd) next.parryAdd = card.parryAdd;
+      if (card.focusOnParry) next.focusOnParry = Number(card.focusOnParry) || 0;
+      if (card.foeFocus) next.foeFocus = Number(card.foeFocus) || 0;
       if (card.doubleNext) next.doubleNext = true;
       if (card.masterOnce) next.masterOnce = true;
       if (card.magicParry) next.magicParry = true;
@@ -29905,6 +29991,7 @@
       if (kind === "enchant") {
         if (victoryEnchant && victoryEnchant.elem && enchantTargets(victoryEnchant.elem).length) {
           victoryEnchant.name = "";
+          resetDarkEnchantPreview();
           enchantPop = "victory";
           persistSave(true);
           render();
@@ -29942,6 +30029,7 @@
       const flights = collectHeldFlights();
       if (victoryEnchant && victoryEnchant.elem && enchantTargets(victoryEnchant.elem).length) {
         victoryEnchant.name = "";
+        resetDarkEnchantPreview();
         enchantPop = "victory";
       }
       const panel = document.querySelector(".overlay.victory .reward-panel");
@@ -31216,6 +31304,7 @@
 
       const slashNow = fxSlash && !(fxHit && fxHit.side === "enemy" && fxHit.kind === "poison");
       const slashesNow = fxSlashes;
+      const lungeNow = slashNow ? fxLunge : 0;
       const foeHitsNow = fxFoeHits;
       const hurtNow = fxHurt;
       const struckNow = fxStruck;
@@ -31270,6 +31359,7 @@
         : "";
       fxSlash = false;
       fxSlashes = [];
+      fxLunge = 0;
       fxFoeHits = [];
       fxHurt = false;
       fxFatal = false;
@@ -31329,7 +31419,7 @@
                 ${pileMarkup("deck", deck.length)}
                 ${pileMarkup("discard", discard.length)}
               </div>
-              ${heroShoulder("", Boolean(hurtNow && hitNow && hitNow.side === "player"), hitPow, guardNow, fatalNow, hitNow && hitNow.kind, struckNow, poisonPlayerNow, healNow, shieldPlayerNow, parryPlayerNow, playerPop, statusWardNow, playerBig, breakPlayerNow, buffNow)}
+              ${heroShoulder("", Boolean(hurtNow && hitNow && hitNow.side === "player"), hitPow, guardNow, fatalNow, hitNow && hitNow.kind, struckNow, poisonPlayerNow, healNow, shieldPlayerNow, parryPlayerNow, playerPop, statusWardNow, playerBig, breakPlayerNow, buffNow, lungeNow)}
             </div>
             <div class="duel-mid">
               ${note ? `<p class="field-note${noManaNow ? " warn" : ""}">${esc(note)}</p>` : ""}
@@ -31390,12 +31480,64 @@
       launchPendingPlayClearFly();
       launchPendingHandDumpFly();
       launchFoeTurnTravel();
+      launchBuffFly(buffNow, foeBuffNow);
       armStarsHome();
       const bugBox = root.querySelector("#bug-note");
       if (bugBox) {
         bugBox.addEventListener("input", () => { bugDraft = bugBox.value; });
         bugBox.focus();
       }
+    }
+
+    // 怒りやパワーを使ったら、使ったカードがそのキャラへ飛んで吸い込まれ、そのあとバフの光が出る
+    function launchBuffFly(mineBuff, foeBuff) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const jobs = [];
+      if (mineBuff) jobs.push({ from: ".play-side.mine .play-card.on .card", to: ".hero-shoulder .hero-fig" });
+      if (foeBuff) jobs.push({ from: ".play-side.foe .play-card.on .card", to: ".enemy-main .sprite img" });
+      const doc = document.documentElement;
+      jobs.forEach((job) => {
+        const src = document.querySelector(job.from);
+        const dest = document.querySelector(job.to) || document.querySelector(job.to.split(" ")[0]);
+        if (!src || !dest) return;
+        doc.style.setProperty("--buff-delay", "0.5s");
+        clearTimeout(launchBuffFly.timer);
+        launchBuffFly.timer = setTimeout(() => doc.style.removeProperty("--buff-delay"), 1800);
+        const from = stageFrameOf(src);
+        const to = stageFrameOf(dest);
+        if (!from.w || !from.h || !to.w) return;
+        const ghost = src.cloneNode(true);
+        ghost.classList.add("fly-card");
+        ghost.style.left = `${from.left}px`;
+        ghost.style.top = `${from.top}px`;
+        ghost.style.width = `${from.w}px`;
+        ghost.style.height = `${from.h}px`;
+        ghost.style.margin = "0";
+        ghost.style.transition = "none";
+        ghost.style.transformOrigin = "center center";
+        ghost.style.transform = "none";
+        ghost.style.opacity = "1";
+        mountFloat(ghost);
+        src.style.visibility = "hidden";
+        const dx = to.cx - from.cx;
+        const dy = to.cy - from.cy;
+        let ended = false;
+        const end = () => {
+          if (ended) return;
+          ended = true;
+          ghost.remove();
+          if (src.isConnected) src.style.visibility = "";
+        };
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            ghost.style.transition = "transform 0.5s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.18s ease-in 0.34s";
+            ghost.style.transform = `translate(${dx}px, ${dy}px) scale(0.28)`;
+            ghost.style.opacity = "0";
+          });
+        });
+        ghost.addEventListener("transitionend", (event) => { if (event.propertyName === "transform") end(); });
+        setTimeout(end, 700);
+      });
     }
 
     // 手札の重なりと中心を固めてからドローを再生する。見えてから中心へ動かさない
@@ -31600,6 +31742,7 @@
       if (!handEl) return;
       const cards = handEl.querySelectorAll(".card");
       const base = 56;
+      const handK = parseFloat(getComputedStyle(handEl).getPropertyValue("--hand-k")) || 1;
       handEl.style.setProperty("--hand-card-h", "100%");
       handEl.style.removeProperty("--hand-hang");
       const syncPiles = () => {
@@ -31607,7 +31750,7 @@
         if (!bar) return;
         const sample = cards[0];
         const px = sample ? sample.offsetHeight : handEl.clientHeight;
-        if (px > 0) bar.style.setProperty("--pile-card-h", `${Math.round(px * 0.64)}px`);
+        if (px > 0) bar.style.setProperty("--pile-card-h", `${Math.round(px / handK * 0.64)}px`);
       };
       if (cards.length < 2) {
         handEl.style.setProperty("--overlap", `${base}px`);
@@ -31636,7 +31779,7 @@
       if (fitW < cw) {
         const h = Math.max(fullH, fitW / ratio);
         if (h >= 8) {
-          handEl.style.setProperty("--hand-card-h", `${Math.round(h)}px`);
+          handEl.style.setProperty("--hand-card-h", `${Math.round(h / handK)}px`);
           cw = Math.round(h * ratio);
         }
       }
@@ -32193,6 +32336,7 @@
           enchantSmith(smithElem);
         }
         if (name === "enchant-back") {
+          resetDarkEnchantPreview();
           if (enchantPop === "smith") {
             enchantPop = "smith-elem";
             smithName = "";
@@ -32218,6 +32362,7 @@
           if (ENCHANT_ELEMS.indexOf(elem) < 0 || !enchantTargets(elem).length) return;
           smithElem = elem;
           smithName = "";
+          resetDarkEnchantPreview();
           enchantPop = "smith";
           render();
         }
@@ -32237,6 +32382,7 @@
         if (name === "bless-enchant-back") {
           blessCardName = "";
           blessEnchantAt = -1;
+          resetDarkEnchantPreview();
           enchantPop = "";
           render();
         }
