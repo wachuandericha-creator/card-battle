@@ -408,9 +408,9 @@
       left: 10px;
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      max-width: calc(100% - 58px);
-      padding: 2px 7px 3px 5px;
+      gap: 5px;
+      max-width: calc(100% - 20px);
+      padding: 4px 12px 5px 8px;
       border-radius: 999px;
       background: linear-gradient(180deg, #fff6b8 0%, #ffd43a 48%, #e8a820 100%);
       color: #2a1806;
@@ -421,7 +421,7 @@
         0 2px 0 #6a4512,
         inset 0 1px 0 rgba(255, 255, 255, 0.45);
       font-family: var(--log-serif);
-      font-size: 17px;
+      font-size: 27px;
       font-weight: 900;
       letter-spacing: 0.06em;
       line-height: 1.2;
@@ -432,8 +432,8 @@
     }
     .road-here-mark svg {
       flex: 0 0 auto;
-      width: 16px;
-      height: 16px;
+      width: 26px;
+      height: 26px;
       color: #d43818;
       filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.4));
     }
@@ -518,6 +518,12 @@
       text-align: right;
       text-overflow: ellipsis;
       text-shadow: 0 2px 0 #000, 0 0 3px #000, 0 0 8px rgba(0, 0, 0, 0.85);
+    }
+    .road-map .road-floor {
+      font-size: clamp(32px, 14cqw, 46px);
+    }
+    .road-map .road-name {
+      font-size: clamp(28px, 12cqw, 42px);
     }
     .side-rail .battle-log {
       flex: 1 1 auto;
@@ -3252,7 +3258,8 @@
     }
     .overlay.enchant-pick:not(.smith-fuse) .panel {
       /* 付けられないカードの数で高さが変わらないよう、どの種類も同じ高さにする（2026-11-27） */
-      height: min(1000px, calc(100cqh - 16px));
+      width: min(1880px, calc(100cqw - 24px));
+      height: min(1180px, calc(100cqh - 16px));
       max-height: calc(100cqh - 16px);
     }
     .enchant-pick .enchant-body {
@@ -3281,7 +3288,7 @@
     }
     .enchant-pick:not(.smith-fuse) .enchant-body {
       flex: 1 1 auto;
-      grid-template-columns: minmax(0, 1fr) minmax(280px, 42%);
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 520px);
       grid-template-rows: minmax(0, 1fr);
       align-items: stretch;
       min-height: 0;
@@ -3306,7 +3313,13 @@
       min-height: 0;
       overflow-x: hidden;
       overflow-y: auto;
-      padding: 36px 16px 10px;
+      scrollbar-width: none;
+      padding: 12px 12px 8px;
+    }
+    .enchant-pick:not(.smith-fuse) .deck-scroll::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
     }
     .enchant-pick .enchant-compare {
       min-width: 0;
@@ -5809,7 +5822,7 @@
     .battle-log:not(.fx-foe-log) > h2 { display: none; }
     .battle-log p {
       margin: 0 0 8px;
-      font-size: 16px;
+      font-size: 20px;
       font-weight: 700;
       line-height: 1.45;
       letter-spacing: 0.02em;
@@ -5825,7 +5838,7 @@
       margin: 10px 0 6px;
       padding-top: 8px;
       border-top: 1px solid rgba(110, 66, 20, 0.45);
-      font-size: 15px;
+      font-size: 18px;
       font-weight: 800;
       letter-spacing: 0.06em;
       white-space: nowrap;
@@ -10368,6 +10381,10 @@
       flex-wrap: nowrap;
       gap: 28px;
     }
+    /* 報酬が跳ねるあいだ、右の欄をスクロールさせない。全画面だとバーが一瞬出ていた */
+    html.stage-fit .menu.event.bless .event-stack {
+      overflow: clip;
+    }
     /* 祝福イベントの説明文（上の物語と、下の「報酬を一つ選べ」）を大きく（2026-11-26） */
     .menu.event.bless .event-choice .event-story p,
     .menu.event.bless .event-copy .event-story p {
@@ -13770,6 +13787,14 @@
     }
   
     /* 基準は、1920×1080の画面を拡大率75%で見た一枚（2560×1440）。ウィンドウに収まる同じ比率で拡縮する。短い辺500px以下は専用配置のまま。 */
+    html.stage-fit,
+    html.stage-fit body,
+    html.stage-fit:fullscreen,
+    html.stage-fit:-webkit-full-screen,
+    html.stage-fit:fullscreen body,
+    html.stage-fit:-webkit-full-screen body {
+      overflow: clip;
+    }
     html.stage-fit #game {
       width: 2560px;
       height: 1440px;
@@ -13851,6 +13876,7 @@
       transform-origin: center center;
       container-type: size;
       container-name: floatstage;
+      overflow: clip;
     }
     html.stage-fit.iphone-play #stage-float {
       transform: translate(-50%, -50%) rotate(90deg) scale(var(--fit, 1));
@@ -14804,6 +14830,9 @@
     let inPlay = [];
     let battleExile = [];
     let resolveAt = 0;
+    // 1枚のカードの中で、あとから見せる処理（二撃目、悪魔化、ダメージ上昇）
+    let cardBeats = [];
+    let fxBeatHold = 0;
     let player = null;
     let enemy = null;
     let turn = 0;
@@ -16068,7 +16097,7 @@
         render();
       }, {
         floor: announce ? floorNo() : null,
-        road: announce && node ? roadFace(node) : null,
+        road: announce && node ? announceRoad(node) : null,
         bg: "dungeon-cave.jpg?v=2",
         after: () => {
           floorOnFade = false;
@@ -16135,13 +16164,19 @@
       if (veil && !veil.open) return { src: "path-lost.jpg?v=14", label: "迷子", tone: "lost" };
       const face = roadFace(node);
       if (veil && veil.open) return { ...face, label: "迷子" };
+      // 遭遇で祝福になっても、マップの道の名前は遭遇のまま
+      if (index > 0 && String(node || "") === "出来事:祝福") return { ...face, label: "遭遇" };
       return face;
     }
 
-    function floorAnnouncePic() {
+    function announceRoad(node) {
       const veil = lostVeilAt(battleIndex);
-      if (veil && !veil.open) return "path-lost.jpg?v=14";
-      return (roadFace(route[battleIndex]) || {}).src || "";
+      if (veil && !veil.open) return roadFace("出来事:迷子");
+      return roadFace(node);
+    }
+
+    function floorAnnouncePic() {
+      return (announceRoad(route[battleIndex]) || {}).src || "";
     }
 
     function floorAnnounceLabel() {
@@ -19401,12 +19436,46 @@
       return best + auraNow() + (Number(player && player.atk) || 0);
     }
 
-    function addSwordAura(card) {
+    function addSwordAura(card, delay) {
       const add = Math.max(0, Number(card && card.demonAura) || 0);
       if (!add || !player) return;
       player.demonAura = auraNow() + add;
       log(`${heroName()}は${card.name}。悪魔の剣のダメージ+${add}。いま+${player.demonAura}。`, card);
-      armSwordSurge(add, false, card.demonSword ? 420 : 0);
+      const wait = delay != null ? delay : (card.demonSword ? 420 : 0);
+      armSwordSurge(add, false, wait);
+    }
+
+    function holdBeat(ms) {
+      fxBeatHold = Math.max(fxBeatHold, Math.max(0, Number(ms) || 0));
+    }
+
+    function beatHasShow() {
+      return !!(fxSlashes.length || fxBeatHold || fxBuff || fxHit || fxPoisonApply.player || fxPoisonApply.enemy);
+    }
+
+    // 処理中は先頭だけ今すぐ出して、残りは1つずつ。手番中の即時カードはこれまでどおりまとめて解決する。
+    function runCardBeats(beats) {
+      const list = (beats || []).filter(Boolean);
+      if (!list.length) return;
+      if (phase !== "resolve") {
+        list.forEach((beat) => beat());
+        fxBeatHold = 0;
+        return;
+      }
+      if (cardBeats.length) {
+        cardBeats = cardBeats.concat(list);
+        return;
+      }
+      list.shift()();
+      cardBeats = cardBeats.concat(list);
+    }
+
+    function pumpCardBeat() {
+      while (cardBeats.length) {
+        cardBeats.shift()();
+        if (beatHasShow()) return true;
+      }
+      return false;
     }
 
     function demonRareToken() {
@@ -19475,14 +19544,34 @@
     }
 
     function playDemonSword(card) {
-      if (card.demon) offerDemon(card.demon);
       const amount = swordSwing(card);
-      if (enemy && enemy.hp > 0) strike(card, amount);
-      if (player.dualSword && enemy && enemy.hp > 0 && !outcome) {
-        offerDemon(1);
-        strike(card, amount);
+      const beats = [];
+      if (card.demon) {
+        beats.push(() => {
+          const lost = offerDemon(card.demon);
+          if (lost) holdBeat(1100);
+        });
       }
-      addSwordAura(card);
+      beats.push(() => {
+        if (enemy && enemy.hp > 0 && !outcome) strike(card, amount);
+      });
+      if (player && player.dualSword) {
+        beats.push(() => {
+          if (!enemy || enemy.hp <= 0 || outcome) return;
+          const lost = offerDemon(1);
+          if (lost) holdBeat(1100);
+        });
+        beats.push(() => {
+          if (enemy && enemy.hp > 0 && !outcome) strike(card, amount);
+        });
+      }
+      if (card.demonAura) {
+        beats.push(() => {
+          addSwordAura(card, phase === "resolve" ? 0 : null);
+          holdBeat(1200);
+        });
+      }
+      runCardBeats(beats);
     }
 
     function resolveDemonCard(card) {
@@ -21286,13 +21375,36 @@
       else startPlayerTurn();
     }
 
+    function presentPlayerResolve(enemyIndex) {
+      const guardKind = fxGuard;
+      const playerNumber = fxHurt && fxHit && fxHit.side === "player" && fxHit.n > 0;
+      const slashCount = fxSlashes.length;
+      const poisonWait = (fxPoisonApply.player || fxPoisonApply.enemy) ? 1500 : 0;
+      const shieldBreak = fxBreakPlayer || fxBreakEnemy;
+      const buffWait = fxBuff ? 1500 : 0;
+      const parryWait = fxParryEnemy || fxParryEnemyHold ? 1450 : 0;
+      const beatHold = fxBeatHold;
+      fxBeatHold = 0;
+      // ダメージ数字が消えてから次のカードへ。同じカードの二撃目も、前の一撃が終わってから。
+      const hitWait = slashCount ? 1350 + Math.max(0, slashCount - 1) * 340 : 720;
+      render();
+      const wait = Math.max(hitWait, beatHold, drainMs(), playerNumber ? 1850 : 0, guardKind === "hold" || guardKind === "parry" ? 1750 : 0, poisonWait, shieldBreak ? 1800 : 0, buffWait, parryWait);
+      const more = cardBeats.length > 0 || resolveAt <= enemyIndex;
+      timer = setTimeout(more ? stepResolve : finishResolve, wait);
+    }
+
     function stepResolve() {
       settleStealArrive();
       timer = null;
       const enemyIndex = inPlay.length;
       const foeEnd = enemyIndex + foePlan.length;
       if (phase !== "resolve" || resolveAt > foeEnd) {
+        cardBeats = [];
         finishResolve();
+        return;
+      }
+      if (pumpCardBeat()) {
+        presentPlayerResolve(enemyIndex);
         return;
       }
       if (enemy && enemy.hp <= 0) {
@@ -21332,21 +21444,12 @@
               render();
               return;
             }
-            if (enemy.hp <= 0) {
+            if (enemy.hp <= 0 && !cardBeats.length) {
               scrapPlay();
               scheduleFinish("win");
               return;
             }
-            const guardKind = fxGuard;
-            const playerNumber = fxHurt && fxHit && fxHit.side === "player" && fxHit.n > 0;
-            const slashCount = fxSlashes.length;
-            const poisonWait = (fxPoisonApply.player || fxPoisonApply.enemy) ? 1500 : 0;
-            const shieldBreak = fxBreakPlayer || fxBreakEnemy;
-            const buffWait = fxBuff ? 1500 : 0;
-            const parryWait = fxParryEnemy || fxParryEnemyHold ? 1450 : 0;
-            render();
-            const wait = Math.max(720 + Math.max(0, slashCount - 1) * 340, drainMs(), playerNumber ? 1850 : 0, guardKind === "hold" || guardKind === "parry" ? 1750 : 0, poisonWait, shieldBreak ? 1800 : 0, buffWait, parryWait);
-            timer = setTimeout(resolveAt > enemyIndex ? finishResolve : stepResolve, wait);
+            presentPlayerResolve(enemyIndex);
           });
           return;
         }
@@ -21361,7 +21464,7 @@
           render();
           return;
         }
-        if (enemy.hp <= 0) {
+        if (enemy.hp <= 0 && !cardBeats.length) {
           scrapPlay();
           scheduleFinish("win");
           return;
@@ -21465,16 +21568,7 @@
         timer = setTimeout(more ? stepResolve : leaveFoeCard, wait);
         return;
       }
-      const guardKind = fxGuard;
-      const playerNumber = fxHurt && fxHit && fxHit.side === "player" && fxHit.n > 0;
-      const slashCount = fxSlashes.length;
-      const poisonWait = (fxPoisonApply.player || fxPoisonApply.enemy) ? 1500 : 0;
-      const shieldBreak = fxBreakPlayer || fxBreakEnemy;
-      const buffWait = fxBuff ? 1500 : 0;
-      const parryWait = fxParryEnemy || fxParryEnemyHold ? 1450 : 0;
-      render();
-      const wait = Math.max(720 + Math.max(0, slashCount - 1) * 340, drainMs(), playerNumber ? 1850 : 0, guardKind === "hold" || guardKind === "parry" ? 1750 : 0, poisonWait, shieldBreak ? 1800 : 0, buffWait, parryWait);
-      timer = setTimeout(resolveAt > enemyIndex ? finishResolve : stepResolve, wait);
+      presentPlayerResolve(enemyIndex);
     }
 
     function dropShield(who) {
@@ -21538,6 +21632,8 @@
       }
       phase = "resolve";
       resolveAt = 0;
+      cardBeats = [];
+      fxBeatHold = 0;
       foeTurnAnnounced = false;
       while (resolveAt < inPlay.length && inPlay[resolveAt].keep && inPlay[resolveAt].resolved) resolveAt += 1;
       note = "";
@@ -21818,6 +21914,8 @@
     }
 
     function scheduleFinish(kind) {
+      cardBeats = [];
+      fxBeatHold = 0;
       settleStealArrive();
       if (kind === "lose" && tryCheatDeath()) {
         if (phase === "end") phase = "player";
@@ -23062,22 +23160,12 @@
       if (!pick) return;
       playPickCenter(`[data-action="bless-pick"][data-bless="${index}"]`, () => {
         if (floorKind !== "挑戦者に祝福を" || floorPhase !== "bless") return;
-        if (pick.kind === "card" && blessMidRoad()) {
-          const flight = captureRewardCardFlight(`[data-action="bless-pick"][data-bless="${index}"] .card`);
+        if (pick.kind === "card") {
+          // 山札は出さないので、デッキへ飛ばさず、そのまま受け取って次へ
           if (!takeGift(pick)) return;
           noteBless(blessChoiceText(pick));
           blessPicks = [];
-          floorPhase = "bless-fly";
-          const count = document.querySelector(".event-deck .pile-count");
-          if (count) count.textContent = String(runDeck().length);
-          const button = document.querySelector(`[data-action="bless-pick"][data-bless="${index}"]`);
-          if (button) button.style.visibility = "hidden";
-          flyRewardCardToDeck(flight);
-          const wait = flight && flight.ghost ? 700 : 0;
-          setTimeout(() => {
-            if (floorKind !== "挑戦者に祝福を" || floorPhase !== "bless-fly") return;
-            finishEvent();
-          }, wait);
+          finishEvent();
           return;
         }
         if (pick.kind === "enchant") {
@@ -23223,15 +23311,19 @@
       const title = enchantFace(elem || "fire").name;
       const award = elem ? `<div class="enchant-got">${enchantAwardHtml(elem)}</div>` : "";
       const pickedName = enchantPop === "bless" ? blessCardName : enchantPop === "victory" ? (victoryEnchant && victoryEnchant.name || "") : smithName;
-      const seen = {};
       const cards = [];
-      const blocked = [];
+      const blockedByName = {};
       for (const card of runDeck()) {
-        if (!card || !card.name || seen[card.name]) continue;
-        seen[card.name] = true;
-        if (runEnchants[card.name] || !canTakeEnchant(card, elem)) blocked.push(card);
-        else cards.push(card);
+        if (!card || !card.name) continue;
+        // 付けられる枚は、同じ名前でも1枚ずつ出す（ブロック3枚なら3枚）
+        if (runEnchants[card.name] || !canTakeEnchant(card, elem)) {
+          if (!blockedByName[card.name]) blockedByName[card.name] = card;
+        } else {
+          cards.push(card);
+          delete blockedByName[card.name];
+        }
       }
+      const blocked = Object.values(blockedByName);
       // カードリストと同じ並び（ジャンル→コスト→レア→名前）
       cards.sort(compareCardListOrder);
       blocked.sort(compareCardListOrder);
@@ -23512,7 +23604,7 @@
         render();
       }, {
         floor: announce ? floorNo() : null,
-        road: announce && node ? roadFace(node) : null,
+        road: announce && node ? announceRoad(node) : null,
         bg: "dungeon-cave.jpg?v=2",
         // 入口の祝福だけ、階層表示のあとに一度光る。2回目以降は光らない
         after: () => {
@@ -26692,7 +26784,7 @@
       const titleGap = `<div class="event-title-gap" aria-hidden="true"></div>`;
       const lead = `<div class="event-lead${art ? "" : " no-art"}">${artBox}<div class="event-stack"><div class="event-title">${title}</div><div class="event-side">${titleGap}<div class="event-copy">${note}</div><div class="event-choice">${choiceBody}</div></div></div></div>`;
       const choiceShell = lead;
-      const roadDeck = blessMidRoad() ? `<div class="event-deck">${pileMarkup("deck", runDeck().length)}</div>` : "";
+      const roadDeck = "";
       // 背景：祝福は横長の女神の絵、ほかのイベントは各自の絵
       const bgPic = floorKind === "挑戦者に祝福を" ? "blessing-goddess-f.jpg?v=2" : eventRow ? eventRow[0] : "";
       const bgStyle = bgPic ? ` style="--event-bg:url('${esc(bgPic)}')"` : "";
@@ -26916,6 +27008,14 @@
     }
 
     function fitBeggarDeck() {
+      const stack0 = root.querySelector(".menu.event.beggar .event-stack");
+      const art0 = root.querySelector(".menu.event.beggar .event-art");
+      if (stack0 && art0) {
+        stack0.style.justifyContent = "flex-start";
+        stack0.style.paddingTop = "0px";
+        const pad = Math.max(0, Math.round(art0.getBoundingClientRect().top - stack0.getBoundingClientRect().top));
+        stack0.style.paddingTop = `${pad}px`;
+      }
       const box = root.querySelector(".menu.event.beggar .beggar-cards");
       if (!box) return;
       const n = box.querySelectorAll("button.beggar-card").length;
@@ -26937,7 +27037,8 @@
       const choiceGap = choiceCs ? (parseFloat(choiceCs.rowGap || choiceCs.gap) || 0) : 0;
       const availW = Math.max(48, (choice ? choice.clientWidth : box.clientWidth) - padX);
       const viewH = stack ? stack.clientHeight : 0;
-      const used = padY + (title ? title.offsetHeight : 0) + (titleGap ? titleGap.offsetHeight : 0) + (copy ? copy.offsetHeight : 0) + (actions ? actions.offsetHeight : 0) + gapY * 2 + choiceGap;
+      const padTop = stack ? (parseFloat(getComputedStyle(stack).paddingTop) || 0) : 0;
+      const used = padTop + padY + (title ? title.offsetHeight : 0) + (titleGap ? titleGap.offsetHeight : 0) + (copy ? copy.offsetHeight : 0) + (actions ? actions.offsetHeight : 0) + gapY * 2 + choiceGap;
       const availH = Math.max(32, viewH - used - 8);
       const sizeAt = (cols) => {
         const rows = Math.ceil(n / cols);
@@ -30742,7 +30843,8 @@
               return;
             }
             dest.classList.add("path-land");
-            setTimeout(() => fadeRoadFace(dest, face.image, face.name, done), 420);
+            const roadName = resolvedId === "bless" ? "遭遇" : face.name;
+            setTimeout(() => fadeRoadFace(dest, face.image, roadName, done), 420);
           },
         });
         return;
